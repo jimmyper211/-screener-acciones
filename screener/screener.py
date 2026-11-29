@@ -27,7 +27,7 @@ DATA = ROOT / "data"
 CFG = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8"))
 U = CFG["umbrales"]
 
-SEC_UA = os.environ.get("SEC_USER_AGENT", "Screener personal contacto@example.com")
+SEC_UA = os.environ.get("SEC_USER_AGENT") or "Screener personal contacto@example.com"
 SEC_HEADERS = {"User-Agent": SEC_UA, "Accept-Encoding": "gzip, deflate"}
 WEB_HEADERS = {"User-Agent": "Mozilla/5.0 (screener personal)"}
 
