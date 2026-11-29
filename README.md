@@ -1,0 +1,44 @@
+# Screener semanal · S&P 100 + Nasdaq-100
+
+Busca cada lunes las empresas del S&P 100 y del Nasdaq-100 que cumplen los 4 criterios:
+
+| Criterio | Umbral | Fuente |
+|---|---|---|
+| PEG (PER forward ÷ crecimiento BPA esperado 5a) | ≤ 1,2 | Yahoo Finance |
+| Crecimiento anual de ingresos (CAGR 10 años) | ≥ 8% | SEC EDGAR |
+| Deuda neta / EBITDA (TTM) | < 1,5x | Yahoo Finance |
+| ROCE medio 10 años (EBIT ÷ (activo − pasivo corriente)) | ≥ 18% | SEC EDGAR |
+
+Todo es gratis y no usa créditos. Se ejecuta solo con GitHub Actions y el resultado se ve en una web de GitHub Pages.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `screener/screener.py` | Descarga los datos, calcula los criterios y guarda los resultados |
+| `screener/config.json` | Umbrales y listas de respaldo de los índices. Para cambiar un criterio, edita aquí |
+| `.github/workflows/screener-semanal.yml` | Lanza el script cada lunes a las 07:00 (hora de Ibiza) |
+| `index.html` | El dashboard |
+| `data/latest.json` | Resultado de la última semana (lo genera el script) |
+| `data/history.json` | Resumen de todas las semanas |
+| `data/snapshots/` | Copia completa de cada semana |
+
+## Puesta en marcha
+
+1. **Crear el repositorio** en GitHub (público, para poder usar GitHub Pages gratis).
+2. **Subir todos los archivos** de esta carpeta, incluida la carpeta oculta `.github`.
+3. **Añadir el secreto `SEC_USER_AGENT`** en Settings → Secrets and variables → Actions → New repository secret.
+   Valor: tu nombre y tu email, por ejemplo `Jaume Screener tuemail@gmail.com` (la SEC lo exige).
+4. **Dar permiso de escritura a Actions** en Settings → Actions → General → Workflow permissions → "Read and write permissions".
+5. **Activar GitHub Pages** en Settings → Pages → Source: "Deploy from a branch" → Branch `main`, carpeta `/ (root)`.
+6. **Lanzar la primera ejecución a mano** en Actions → "Screener semanal" → Run workflow (tarda unos 10–20 min).
+7. **Abrir el dashboard** en https://jimmyper211.github.io/-screener-acciones/.
+
+A partir de ahí se actualiza solo cada lunes.
+
+## Limitaciones a tener en cuenta
+
+- Yahoo Finance no es una API oficial: si algún lunes falla, el workflow sale en rojo y basta con relanzarlo.
+- Las empresas que no presentan cuentas en la SEC con datos XBRL completos salen como N/D (no cumplen).
+- La deuda total de Yahoo incluye arrendamientos, así que el criterio de deuda es algo más exigente que con solo deuda financiera.
+- Es un filtro, no una recomendación de inversión.
