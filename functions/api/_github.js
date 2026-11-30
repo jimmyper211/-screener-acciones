@@ -20,11 +20,9 @@ export function json(data, status = 200) {
   });
 }
 
-// Doble cerrojo: Cloudflare Access ya bloquea a quien no está autorizado; aquí se comprueba otra vez.
-export function usuario(request, env) {
-  const email = request.headers.get('Cf-Access-Authenticated-User-Email');
-  if (email) return email;
-  return env.ALLOW_WITHOUT_ACCESS === 'true' ? 'local' : null;
+// El Worker comprueba la sesión y pone esta cabecera (borra la que pudiera mandar el navegador).
+export function usuario(request) {
+  return request.headers.get('X-Screener-Usuario') || null;
 }
 
 export async function ultimaEjecucion(env) {

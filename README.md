@@ -59,3 +59,12 @@ vive en Cloudflare, nunca en el navegador.
 Variables en el Worker (Settings → Variables and Secrets). `GITHUB_REPO` ya va en `wrangler.jsonc`:
 - `GITHUB_REPO` = `jimmyper211/-screener-acciones`
 - `GITHUB_TOKEN` (secreto) = token de GitHub *fine-grained* con acceso solo a este repo y permiso **Actions: Read and write**
+
+## Usuarios: registro con email + código
+
+- Pantalla de entrada propia: el usuario pone su email, recibe un código de 6 dígitos (caduca en 10 min) y entra. Sesión de 30 días.
+- `REGISTRO_LIBRE=false`: los registros nuevos quedan **pendientes** hasta que un admin les da acceso desde **👥 Usuarios**.
+- `ADMIN_EMAIL` (variable en Cloudflare): ese email entra siempre como administrador.
+- Usuarios, códigos y sesiones se guardan en un Durable Object con SQLite (`src/usuarios.js`). Los códigos y sesiones se guardan solo como huella SHA-256.
+- Emails enviados con **Resend** (`RESEND_API_KEY`, secreto en Cloudflare) desde `EMAIL_FROM` (dominio `mewbl.com` verificado en Resend).
+- `/data/*` y `/api/*` exigen sesión; la página de la app es pública para poder mostrar la pantalla de entrada.

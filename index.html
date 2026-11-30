@@ -54,6 +54,18 @@
   .lbl{display:flex;gap:4px;font-size:10px;color:var(--mute)}.lbl span{flex:1;text-align:center}
   details summary{cursor:pointer;font-weight:600}
   .btn:disabled{opacity:.55;cursor:default}
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  #login[hidden],#app[hidden]{display:none}
+  .lcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:380px;width:100%}
+  .lcard h1{font-size:20px;margin:10px 0 4px}
+  .lcard input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin:12px 0}
+  .lcard input.code{font-size:26px;letter-spacing:8px;text-align:center}
+  .lcard .btn{width:100%;padding:12px;font-size:15px}
+  .err{color:var(--bad);font-size:14px;min-height:18px;margin-top:8px}
+  .userbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+  .ubtn{font:inherit;font-size:13px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}
+  .urow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .urow .em{flex:1;min-width:180px;word-break:break-all}
   .note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .note[hidden]{display:none}
   .note .grow{flex:1;min-width:200px}
@@ -69,17 +81,45 @@
 </style>
 </head>
 <body>
+<section id="login" hidden>
+  <div class="lcard">
+    <img src="icons/icon-192.png" width="56" height="56" alt="" style="border-radius:14px">
+    <h1>Screener de Acciones</h1>
+    <div class="muted" id="lSub">Entra con tu email. Te enviaremos un código de acceso.</div>
+    <form id="fEmail">
+      <input type="email" id="lEmail" placeholder="tu@email.com" autocomplete="email" required>
+      <button class="btn" id="bEmail">Enviarme el código</button>
+    </form>
+    <form id="fCode" hidden>
+      <input class="code" id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" required>
+      <button class="btn" id="bCode">Entrar</button>
+      <div style="margin-top:12px;font-size:14px"><button type="button" class="lnk" id="lOtro">Cambiar email</button> · <button type="button" class="lnk" id="lReenviar">Reenviar código</button></div>
+    </form>
+    <div id="lPend" hidden style="margin-top:12px;font-size:15px">⏳ <b>Solicitud enviada.</b><br>El administrador tiene que darte acceso. Te avisaremos por email; después vuelve a entrar con tu email.</div>
+    <div class="err" id="lErr"></div>
+  </div>
+</section>
+<div id="app" hidden>
 <header>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
     <div><h1>Screener semanal · S&P 100 + Nasdaq-100</h1>
     <div class="sub" id="sub">Cargando datos…</div></div>
     <button id="runBtn" class="btn" hidden>🔄 Buscar ahora</button>
   </div>
+  <div class="userbar" id="userbar"></div>
   <div class="sub" id="tipo" style="margin-top:6px"></div>
   <div id="runBox" class="note" hidden></div>
   <div id="installBox" class="note" hidden></div>
 </header>
 <main>
+  <div class="card" id="adminCard" hidden>
+    <h2>Usuarios</h2>
+    <form id="fInv" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <input type="email" id="invEmail" placeholder="Invitar por email" style="flex:1;min-width:200px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">
+      <button class="btn" style="padding:8px 14px">Dar acceso</button>
+    </form>
+    <div id="uList" class="muted">Cargando…</div>
+  </div>
   <div class="kpis" id="kpis"></div>
 
   <div class="card"><h2 id="chgTitle">Cambios de esta semana</h2><div class="chg" id="cambios"></div></div>
@@ -106,6 +146,7 @@
   </div>
 </main>
 
+</div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 
 <script>
@@ -308,7 +349,6 @@ window.addEventListener('appinstalled', () => { $('#installBox').hidden = true; 
     installMsg('📲 Para instalarla en el iPhone: pulsa <b>Compartir</b> <span style="font-size:16px">⎋</span> y luego <b>«Añadir a pantalla de inicio»</b>.');
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-initRun();
 
 function renderHist(){
   if (!H.length) { $('#hist').innerHTML = '<div class="muted">Aún no hay semanas guardadas.</div>'; return; }
@@ -320,11 +360,126 @@ function renderHist(){
       `<b>${h.fecha}</b>${h.tipo === 'manual' ? '<span class="tag">manual ' + (h.hora_utc || '') + ' UTC</span>' : ''}: ${h.cumple.join(', ') || 'ninguna'}${h.altas.length ? ' · entran ' + h.altas.join(', ') : ''}${h.bajas.length ? ' · salen ' + h.bajas.join(', ') : ''}`).join('<br>') + '</div>';
 }
 
-Promise.all([
-  fetch('data/latest.json', {cache:'no-store'}).then(r => { if (!r.ok) throw 0; return r.json(); }),
-  fetch('data/history.json', {cache:'no-store'}).then(r => r.ok ? r.json() : []).catch(() => [])
-]).then(([d,h]) => { D = d; H = h; init(); })
-  .catch(() => { $('#sub').textContent = 'Todavía no hay datos. Lanza el workflow «Screener semanal» en GitHub (pestaña Actions → Run workflow).'; });
+/* ---------- Registro / inicio de sesión ---------- */
+let YO = null;
+const post = (url, body) => fetch(url, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})})
+  .then(async r => ({status: r.status, j: await r.json().catch(() => ({}))}));
+const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function mostrarLogin(){
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#fEmail').hidden = false; $('#fCode').hidden = true; $('#lPend').hidden = true; $('#lErr').textContent = '';
+  $('#lSub').textContent = 'Entra con tu email. Te enviaremos un código de acceso.';
+  setTimeout(() => $('#lEmail').focus(), 50);
+}
+async function pedirCodigo(){
+  const email = $('#lEmail').value.trim(); $('#lErr').textContent = '';
+  $('#bEmail').disabled = true; $('#bEmail').textContent = 'Enviando…';
+  const {status, j} = await post('api/auth/codigo', {email});
+  $('#bEmail').disabled = false; $('#bEmail').textContent = 'Enviarme el código';
+  if (status !== 200) { $('#lErr').textContent = j.error || 'No se pudo enviar el código.'; return; }
+  $('#fEmail').hidden = true; $('#fCode').hidden = false;
+  $('#lSub').innerHTML = `Te hemos enviado un código a <b>${escH(email)}</b>. Si no lo ves, mira en spam.`;
+  if (j.codigo_prueba) console.log('codigo_prueba', j.codigo_prueba);
+  $('#lCode').value = ''; setTimeout(() => $('#lCode').focus(), 50);
+}
+$('#fEmail').onsubmit = e => { e.preventDefault(); pedirCodigo(); };
+$('#lReenviar').onclick = pedirCodigo;
+$('#lOtro').onclick = mostrarLogin;
+$('#fCode').onsubmit = async e => {
+  e.preventDefault(); $('#lErr').textContent = '';
+  $('#bCode').disabled = true;
+  const {status, j} = await post('api/auth/verificar', {email: $('#lEmail').value.trim(), codigo: $('#lCode').value});
+  $('#bCode').disabled = false;
+  if (status !== 200) { $('#lErr').textContent = j.error || 'No se pudo comprobar el código.'; return; }
+  if (j.estado === 'aprobado') { YO = j; arrancar(); return; }
+  $('#fCode').hidden = true; $('#lSub').textContent = '';
+  $('#lPend').hidden = false;
+  if (j.estado === 'bloqueado') $('#lPend').innerHTML = '⛔ Tu acceso está desactivado. Habla con el administrador.';
+};
+
+async function salir(){
+  await post('api/auth/salir'); YO = null;
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}   // borra los datos guardados en este móvil
+  location.reload();
+}
+
+/* ---------- Panel de usuarios (solo admin) ---------- */
+const ESTADO = {pendiente:['⏳ Pendiente','p-casi'], aprobado:['✅ Con acceso','p-cumple'], bloqueado:['⛔ Bloqueado','p-no']};
+async function cargarUsuarios(){
+  const r = await fetch('api/admin/usuarios', {cache:'no-store', credentials:'same-origin'});
+  if (!r.ok) { $('#uList').textContent = 'No se pudo cargar la lista.'; return; }
+  const {usuarios} = await r.json();
+  const pend = usuarios.filter(u => u.estado === 'pendiente').length;
+  if ($('#uBtn')) $('#uBtn').textContent = `👥 Usuarios${pend ? ` (${pend} pendiente${pend > 1 ? 's' : ''})` : ''}`;
+  $('#uList').innerHTML = usuarios.map(u => {
+    const [txt, cls] = ESTADO[u.estado] || [u.estado, ''];
+    const yo = u.email === YO.email;
+    const b = (a, t) => `<button class="ubtn" data-a="${a}" data-e="${escH(u.email)}">${t}</button>`;
+    const acciones = yo ? '' :
+      (u.estado !== 'aprobado' ? b('aprobar', 'Dar acceso') : b('bloquear', 'Bloquear')) +
+      (u.rol === 'admin' ? b('quitar_admin', 'Quitar admin') : (u.estado === 'aprobado' ? b('hacer_admin', 'Hacer admin') : '')) +
+      b('eliminar', 'Eliminar');
+    return `<div class="urow"><span class="em">${escH(u.email)}${u.rol === 'admin' ? ' <span class="tag">admin</span>' : ''}${yo ? ' <span class="muted">(tú)</span>' : ''}</span>
+      <span class="pill ${cls}">${txt}</span>${acciones}</div>`;
+  }).join('') || 'Todavía no hay usuarios.';
+  document.querySelectorAll('#uList .ubtn').forEach(x => x.onclick = () => gestionar(x.dataset.e, x.dataset.a, x));
+}
+async function gestionar(email, accion, boton){
+  if (accion === 'eliminar' && boton.dataset.seguro !== '1') {      // segundo toque para confirmar
+    boton.dataset.seguro = '1'; boton.textContent = '¿Seguro? Pulsa otra vez'; return;
+  }
+  const {status, j} = await post('api/admin/usuarios', {email, accion});
+  if (status !== 200) runMsg('❌ ' + escH(j.error || 'No se pudo hacer.'));
+  else if (accion === 'aprobar') runMsg(`✅ ${escH(email)} ya tiene acceso. Le hemos avisado por email.`);
+  cargarUsuarios();
+}
+$('#fInv').onsubmit = async e => {
+  e.preventDefault(); const email = $('#invEmail').value.trim(); if (!email) return;
+  const {status, j} = await post('api/admin/usuarios', {email, accion: 'invitar'});
+  if (status === 200) { $('#invEmail').value = ''; runMsg(`✅ ${escH(email)} ya tiene acceso. Le hemos avisado por email.`); }
+  else runMsg('❌ ' + escH(j.error || 'No se pudo invitar.'));
+  cargarUsuarios();
+};
+
+/* ---------- Arranque ---------- */
+async function arrancar(){
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#userbar').innerHTML = `<span>👤 ${escH(YO.email)}</span>` +
+    (YO.rol === 'admin' ? '<button class="ubtn" id="uBtn">👥 Usuarios</button>' : '') +
+    '<button class="ubtn" id="outBtn">Salir</button>';
+  $('#outBtn').onclick = salir;
+  if (YO.rol === 'admin') {
+    $('#uBtn').onclick = () => { const c = $('#adminCard'); c.hidden = !c.hidden; if (!c.hidden) { cargarUsuarios(); c.scrollIntoView({behavior: 'smooth'}); } };
+    cargarUsuarios();
+  }
+  try {
+    const [d, h] = await Promise.all([
+      fetch('data/latest.json', {cache:'no-store', credentials:'same-origin'}).then(r => { if (r.status === 401) throw 401; if (!r.ok) throw 0; return r.json(); }),
+      fetch('data/history.json', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : []).catch(() => [])
+    ]);
+    D = d; H = h; init();
+  } catch (e) {
+    if (e === 401) return mostrarLogin();
+    $('#sub').textContent = 'Todavía no hay datos. Pulsa «Buscar ahora» para lanzar la primera búsqueda.';
+  }
+  initRun();
+}
+
+(async () => {
+  try {
+    const r = await fetch('api/auth/yo', {cache:'no-store', credentials:'same-origin'});
+    if (r.ok) { YO = await r.json(); return arrancar(); }
+  } catch (e) {
+    // Sin conexión: si el móvil tiene datos guardados, se muestran en modo lectura
+    try {
+      const d = await caches.match('data/latest.json', {ignoreSearch: true}).then(r => r.json());
+      D = d; H = []; $('#login').hidden = true; $('#app').hidden = false; init();
+      $('#sub').textContent += ' · sin conexión'; return;
+    } catch (_) {}
+  }
+  mostrarLogin();
+})();
 </script>
 </body>
 </html>

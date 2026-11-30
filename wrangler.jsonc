@@ -6,11 +6,22 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/data/*"]
   },
   "vars": {
-    "GITHUB_REPO": "jimmyper211/-screener-acciones"
+    "GITHUB_REPO": "jimmyper211/-screener-acciones",
+    // Remitente de los emails (dominio verificado en Resend)
+    "EMAIL_FROM": "Screener de Acciones <acceso@mewbl.com>",
+    // "false" = cada registro nuevo espera tu aprobación · "true" = entra cualquiera con su email
+    "REGISTRO_LIBRE": "false",
+    // "true" = solo los administradores pueden pulsar «Buscar ahora»
+    "SOLO_ADMIN_BUSCA": "false"
   },
+  // Base de datos de usuarios (Durable Object con SQLite, incluida en el plan gratis)
+  "durable_objects": {
+    "bindings": [{ "name": "USUARIOS", "class_name": "Usuarios" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Usuarios"] }],
   // Mantiene las variables y secretos que se añadan en el panel de Cloudflare (p. ej. GITHUB_TOKEN)
   "keep_vars": true
 }
