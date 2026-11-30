@@ -1,0 +1,21 @@
+[
+ {
+  "fecha": "2026-11-30",
+  "n_cumple": 5,
+  "n_casi": 3,
+  "cumple": [
+   "NVDA",
+   "BKNG",
+   "GOOGL",
+   "INTU",
+   "ANET"
+  ],
+  "casi": [
+   "MU",
+   "FTNT",
+   "META"
+  ],
+  "altas": [],
+  "bajas": []
+ }
+]
