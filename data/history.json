@@ -1,8 +1,10 @@
 [
  {
   "fecha": "2026-11-30",
+  "hora_utc": "17:13",
+  "tipo": "manual",
   "n_cumple": 5,
-  "n_casi": 3,
+  "n_casi": 4,
   "cumple": [
    "NVDA",
    "BKNG",
@@ -13,6 +15,7 @@
   "casi": [
    "MU",
    "FTNT",
+   "LLY",
    "META"
   ],
   "altas": [],
@@ -20,8 +23,8 @@
  },
  {
   "fecha": "2026-11-30",
-  "hora_utc": "17:13",
-  "tipo": "manual",
+  "hora_utc": "18:12",
+  "tipo": "programada",
   "n_cumple": 5,
   "n_casi": 4,
   "cumple": [
