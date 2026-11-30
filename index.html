@@ -237,20 +237,31 @@ async function apiStatus(){
 
 async function initRun(){
   let st;
-  try { st = await apiStatus(); } catch(e) { return; }   // sin API (p. ej. vista previa): el botón no aparece
+  try { st = await apiStatus(); } catch(e) { console.warn('api/status no disponible', e); return; }   // sin API: el botón no aparece
   const b = $('#runBtn'); b.hidden = false; b.onclick = lanzar;
-  if (st.ultima && st.ultima.estado !== 'completed') seguir(st.ultima);
+  if (st.ultima && st.ultima.estado !== 'completed') { seguir(st.ultima); return; }
+  if (st.ultima) {
+    const ok = st.ultima.resultado === 'success';
+    $('#tipo').insertAdjacentHTML('beforeend', `<br>Última búsqueda (${st.ultima.tipo}): ${ok ? '✅' : '❌ ' + (st.ultima.resultado || '')} · hace ${minutos(st.ultima.inicio)} min`);
+  }
 }
 
-async function lanzar(){
-  if (!confirm('¿Lanzar una búsqueda ahora? Tarda unos 10–20 minutos. La del lunes se hará igualmente.')) return;
+function lanzar(){
+  runMsg('¿Lanzar una búsqueda ahora? Tarda unos 10–20 minutos. La del lunes se hará igualmente. ' +
+    '<button class="btn" id="okRun" style="padding:6px 12px;margin-left:6px">Sí, buscar</button> ' +
+    '<button class="lnk" id="noRun">Cancelar</button>');
+  $('#okRun').onclick = lanzarYa;
+  $('#noRun').onclick = () => { $('#runBox').hidden = true; };
+}
+
+async function lanzarYa(){
   const b = $('#runBtn'); b.disabled = true;
   runMsg('Lanzando búsqueda…', true);
   try {
     const r = await fetch('api/run', {method:'POST', credentials:'same-origin'});
     const j = await r.json().catch(() => ({}));
     if (r.status === 409) { runMsg(j.error, true); seguir(j.ultima); return; }
-    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    if (!r.ok) throw new Error((j.error || ('Error ' + r.status)) + (j.detalle ? ' · ' + String(j.detalle).slice(0, 160) : ''));
     RUN.lanzadaEn = Date.now(); RUN.generadoAntes = D && D.generado;
     seguir({estado:'queued', inicio:new Date().toISOString()});
   } catch(e) { b.disabled = false; runMsg('❌ No se pudo lanzar: ' + e.message); }
