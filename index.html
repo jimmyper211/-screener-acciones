@@ -45,6 +45,8 @@
   .bars div.lo{background:var(--mid)}
   .lbl{display:flex;gap:4px;font-size:10px;color:var(--mute)}.lbl span{flex:1;text-align:center}
   details summary{cursor:pointer;font-weight:600}
+  .btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--midbg);color:var(--mid);margin-left:4px}
   .empty{padding:20px;text-align:center;color:var(--mute)}
   .chart{display:flex;align-items:flex-end;gap:6px;height:110px}
   .chart div{flex:1;text-align:center;font-size:10px;color:var(--mute)}
@@ -53,13 +55,17 @@
 </head>
 <body>
 <header>
-  <h1>Screener semanal · S&P 100 + Nasdaq-100</h1>
-  <div class="sub" id="sub">Cargando datos…</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div><h1>Screener semanal · S&P 100 + Nasdaq-100</h1>
+    <div class="sub" id="sub">Cargando datos…</div></div>
+    <a id="runBtn" class="btn" target="_blank" rel="noopener">🔄 Lanzar búsqueda ahora</a>
+  </div>
+  <div class="sub" id="tipo" style="margin-top:6px"></div>
 </header>
 <main>
   <div class="kpis" id="kpis"></div>
 
-  <div class="card"><h2>Cambios de esta semana</h2><div class="chg" id="cambios"></div></div>
+  <div class="card"><h2 id="chgTitle">Cambios de esta semana</h2><div class="chg" id="cambios"></div></div>
 
   <div class="tabs" id="tabs">
     <button data-t="cumple" class="on">✅ Cumplen</button>
@@ -167,7 +173,12 @@ function ficha(t){
 
 function init(){
   const s = D.resumen;
-  $('#sub').textContent = `Actualizado el ${D.fecha} · Estados financieros: ${D.fuentes.estados_financieros} · Mercado: ${D.fuentes.mercado}`;
+  const hora = D.generado ? new Date(D.generado).toLocaleString('es-ES', {dateStyle:'medium', timeStyle:'short'}) : D.fecha;
+  $('#sub').textContent = `Actualizado: ${hora} · Estados financieros: ${D.fuentes.estados_financieros} · Mercado: ${D.fuentes.mercado}`;
+  $('#tipo').innerHTML = D.tipo === 'manual'
+    ? `<span class="tag">Búsqueda manual</span> Los cambios se comparan con la última búsqueda programada${D.comparado_con ? ' (' + D.comparado_con + ')' : ''}. La del lunes se lanzará igualmente.`
+    : `Búsqueda programada del lunes${D.comparado_con ? ' · cambios respecto al ' + D.comparado_con : ''}.`;
+  $('#chgTitle').textContent = D.tipo === 'manual' ? 'Cambios desde el último lunes' : 'Cambios de esta semana';
   $('#kpis').innerHTML = [
     [s.analizadas, 'Analizadas'], [s.cumple.length, '✅ Cumplen'], [s.casi.length, '🟡 Casi cumplen'],
     [s.historial_insuficiente, 'Historial < 10 años'], [s.excluidas, 'Excluidas (financieras)']
@@ -196,13 +207,22 @@ function init(){
   render(); renderHist();
 }
 
+(function(){
+  const user = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0];
+  const b = document.getElementById('runBtn');
+  if (location.hostname.endsWith('github.io') && repo) b.href = `https://github.com/${user}/${repo}/actions/workflows/screener-semanal.yml`;
+  else b.style.display = 'none';
+  b.title = 'Abre GitHub (con tu sesión iniciada): pulsa «Run workflow». Tarda 10-20 min; después recarga esta página.';
+})();
+
 function renderHist(){
   if (!H.length) { $('#hist').innerHTML = '<div class="muted">Aún no hay semanas guardadas.</div>'; return; }
-  const last = H.slice(-26), max = Math.max(1, ...last.map(h => h.n_cumple));
+  const prog = H.filter(h => (h.tipo || 'programada') === 'programada');
+  const last = (prog.length ? prog : H).slice(-26), max = Math.max(1, ...last.map(h => h.n_cumple));
   $('#hist').innerHTML = '<div class="chart">' + last.map(h =>
     `<div title="${h.fecha}: ${h.cumple.join(', ') || 'ninguna'}"><span style="color:var(--ink)">${h.n_cumple}</span><i style="height:${h.n_cumple/max*80}px"></i>${h.fecha.slice(5)}</div>`).join('') + '</div>' +
-    '<div class="muted" style="margin-top:8px">' + last.slice().reverse().slice(0,6).map(h =>
-      `<b>${h.fecha}</b>: ${h.cumple.join(', ') || 'ninguna'}${h.altas.length ? ' · entran ' + h.altas.join(', ') : ''}${h.bajas.length ? ' · salen ' + h.bajas.join(', ') : ''}`).join('<br>') + '</div>';
+    '<div class="muted" style="margin-top:8px">' + H.slice().reverse().slice(0,8).map(h =>
+      `<b>${h.fecha}</b>${h.tipo === 'manual' ? '<span class="tag">manual ' + (h.hora_utc || '') + ' UTC</span>' : ''}: ${h.cumple.join(', ') || 'ninguna'}${h.altas.length ? ' · entran ' + h.altas.join(', ') : ''}${h.bajas.length ? ' · salen ' + h.bajas.join(', ') : ''}`).join('<br>') + '</div>';
 }
 
 Promise.all([

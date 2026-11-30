@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Si coinciden una búsqueda manual y la del lunes, la segunda espera a que acabe la primera (no se cancela).
+concurrency:
+  group: screener
+  cancel-in-progress: false
+
 jobs:
   screener:
     runs-on: ubuntu-latest
@@ -33,5 +38,6 @@ jobs:
           git config user.name "screener-bot"
           git config user.email "screener-bot@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "Screener $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "Screener $(date -u +%F) (${{ github.event_name == 'schedule' && 'programada' || 'manual' }})"
+          git pull --rebase -X theirs origin main || true
           git push

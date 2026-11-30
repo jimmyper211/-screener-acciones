@@ -47,8 +47,23 @@ EBIT_TAGS = [
     ("us-gaap", "OperatingIncomeLoss"),
     ("ifrs-full", "ProfitLossFromOperatingActivities"),
 ]
+# Respaldo cuando una empresa no publica "resultado operativo": beneficio antes de impuestos + gastos financieros
+EBT_TAGS = [
+    ("us-gaap", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"),
+    ("us-gaap", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"),
+    ("ifrs-full", "ProfitLossBeforeTax"),
+]
+INTEREST_TAGS = [
+    ("us-gaap", "InterestExpense"),
+    ("us-gaap", "InterestExpenseNonoperating"),
+    ("us-gaap", "InterestExpenseDebt"),
+    ("ifrs-full", "FinanceCosts"),
+]
 ASSETS_TAGS = [("us-gaap", "Assets"), ("ifrs-full", "Assets")]
 CURLIAB_TAGS = [("us-gaap", "LiabilitiesCurrent"), ("ifrs-full", "CurrentLiabilities")]
+
+
+DIAG = {}
 
 
 def log(*a):
@@ -56,15 +71,16 @@ def log(*a):
 
 
 # --------------------------------------------------------------------------- universo
-def _wiki_tickers(url, cols=("Symbol", "Ticker")):
+def _wiki_tickers(url, cols=("symbol", "ticker", "ticker symbol")):
     import pandas as pd
 
     html = requests.get(url, headers=WEB_HEADERS, timeout=30).text
     best = []
     for t in pd.read_html(io.StringIO(html)):
         for c in t.columns:
-            if str(c).strip() in cols:
-                vals = [str(v).strip() for v in t[c].dropna()]
+            name = (c[-1] if isinstance(c, tuple) else str(c)).strip().lower()
+            if name in cols:
+                vals = [str(v).strip().split()[0] for v in t[c].dropna() if str(v).strip()]
                 if len(vals) > len(best):
                     best = vals
     return best
@@ -81,7 +97,7 @@ def get_universe():
         sp, src["sp100"] = CFG["respaldo_sp100"], f"lista de respaldo {CFG['respaldo_fecha']}"
     try:
         nd = _wiki_tickers("https://en.wikipedia.org/wiki/Nasdaq-100")
-        assert 95 <= len(nd) <= 110
+        assert 95 <= len(nd) <= 110, f"{len(nd)} filas"
         src["nasdaq100"] = "Wikipedia"
     except Exception as e:
         log("Nasdaq-100 desde Wikipedia falló:", e)
@@ -178,6 +194,14 @@ def fundamentals_from_sec(facts):
         res["nota"].append("Sin ingresos en SEC")
         return res
     ebit, _ = _series(facts, EBIT_TAGS, True, unit)
+    ebt, _ = _series(facts, EBT_TAGS, True, unit)
+    intr, _ = _series(facts, INTEREST_TAGS, True, unit)
+    aprox = set()
+    for d, v in ebt.items():
+        if not any(abs((d - e).days) <= 10 for e in ebit):
+            ebit[d] = v + (_near(intr, d, 10) or 0)
+            aprox.add(d.isoformat())
+    ebit = dict(sorted(ebit.items()))
     assets, _ = _series(facts, ASSETS_TAGS, False, unit)
     curl, _ = _series(facts, CURLIAB_TAGS, False, unit)
 
@@ -211,6 +235,8 @@ def fundamentals_from_sec(facts):
         vals = [y["valor"] for y in years]
         res["roce_medio"] = sum(vals) / len(vals)
         res["roce_peor"] = min(vals)
+    if any(y["fecha"] in aprox for y in years):
+        res["nota"].append("Algún año con EBIT aproximado (beneficio antes de impuestos + gastos financieros)")
     if len(years) < n:
         res["nota"].append(f"ROCE: solo {len(years)} de {n} años con datos completos")
     return res
@@ -256,12 +282,18 @@ def yahoo_data(ticker):
     try:
         ge = t.growth_estimates
         if ge is not None and not ge.empty:
-            for row in ("LTG", "+5y"):
-                if row in ge.index:
-                    col = "stockTrend" if "stockTrend" in ge.columns else ge.columns[0]
-                    out["crec_bpa_5a"] = _num(ge.loc[row, col])
+            DIAG.setdefault("growth_estimates", {})[ticker] = {
+                "index": [str(i) for i in ge.index], "columns": [str(c) for c in ge.columns]}
+            idx = {str(i).strip().lower(): i for i in ge.index}
+            col = next((c for c in ge.columns if str(c).lower() in ("stocktrend", "stock")), ge.columns[0])
+            for key in ("ltg", "+5y", "5y", "next 5 years (per annum)"):
+                if key in idx:
+                    out["crec_bpa_5a"] = _num(ge.loc[idx[key], col])
                     break
+        else:
+            DIAG.setdefault("growth_estimates_vacio", []).append(ticker)
     except Exception as e:
+        DIAG.setdefault("growth_estimates_error", {})[ticker] = str(e)[:200]
         log("  growth_estimates", ticker, e)
 
     g, pe = out["crec_bpa_5a"], out["per_forward"]
@@ -271,9 +303,12 @@ def yahoo_data(ticker):
         else:
             out["peg_fuente"] = "Crecimiento esperado ≤ 0 o PER negativo: PEG no válido"
     else:
-        alt = _num(info.get("pegRatio")) or _num(info.get("trailingPegRatio"))
+        alt = _num(info.get("pegRatio"))
+        src = "PEG publicado por Yahoo (5a esperado)"
+        if alt is None:
+            alt, src = _num(info.get("trailingPegRatio")), "PEG publicado por Yahoo (trailing, respaldo)"
         if alt is not None and alt > 0:
-            out["peg"], out["peg_fuente"] = alt, "PEG publicado por Yahoo (respaldo)"
+            out["peg"], out["peg_fuente"] = alt, src
     return out
 
 
@@ -329,9 +364,17 @@ def is_excluded_financial(ticker, sector):
 # --------------------------------------------------------------------------- main
 def main():
     today = date.today().isoformat()
+    tipo = "programada" if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else "manual"
+    ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     DATA.mkdir(exist_ok=True)
     (DATA / "snapshots").mkdir(exist_ok=True)
-    prev = json.loads((DATA / "latest.json").read_text()) if (DATA / "latest.json").exists() else None
+    # Los cambios se comparan siempre con la última búsqueda PROGRAMADA (la del lunes).
+    base_p = DATA / "ultima_programada.json"
+    prev = None
+    for cand in (base_p, DATA / "latest.json"):
+        if cand.exists():
+            prev = json.loads(cand.read_text())
+            break
 
     uni, uni_src = get_universe()
     log(f"Universo: {len(uni)} empresas")
@@ -384,7 +427,9 @@ def main():
 
     out = {
         "fecha": today,
-        "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generado": ahora,
+        "tipo": tipo,
+        "comparado_con": prev["fecha"] if prev else None,
         "umbrales": U,
         "fuentes": {"universo": uni_src, "estados_financieros": "SEC EDGAR companyfacts",
                     "mercado": "Yahoo Finance (yfinance)"},
@@ -397,12 +442,17 @@ def main():
     }
     js = json.dumps(out, ensure_ascii=False, default=str)
     (DATA / "latest.json").write_text(js, encoding="utf-8")
-    (DATA / "snapshots" / f"{today}.json").write_text(js, encoding="utf-8")
+    snap = f"{today}.json" if tipo == "programada" else f"{today}-manual-{ahora[11:16].replace(':', '')}.json"
+    (DATA / "snapshots" / snap).write_text(js, encoding="utf-8")
+    if tipo == "programada":
+        base_p.write_text(js, encoding="utf-8")
+    (DATA / "diagnostico.json").write_text(json.dumps(DIAG, ensure_ascii=False, indent=1), encoding="utf-8")
 
     hp = DATA / "history.json"
     hist = json.loads(hp.read_text()) if hp.exists() else []
-    hist = [h for h in hist if h["fecha"] != today]
-    hist.append({"fecha": today, "n_cumple": len(cumple), "n_casi": len(casi), "cumple": cumple, "casi": casi,
+    if tipo == "programada":
+        hist = [h for h in hist if not (h["fecha"] == today and h.get("tipo", "programada") == "programada")]
+    hist.append({"fecha": today, "hora_utc": ahora[11:16], "tipo": tipo, "n_cumple": len(cumple), "n_casi": len(casi), "cumple": cumple, "casi": casi,
                  "altas": cambios["altas"], "bajas": [b["ticker"] for b in cambios["bajas"]]})
     hp.write_text(json.dumps(hist, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"Listo: {len(cumple)} cumplen, {len(casi)} casi cumplen, {len(excluded)} excluidas")
