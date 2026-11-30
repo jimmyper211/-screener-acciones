@@ -2,14 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screener semanal · S&P 100 + Nasdaq-100</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Screener de Acciones</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Screener">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--ok:#15803d;--okbg:#dcfce7;--mid:#a16207;--midbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;--acc:#1d4ed8}
   @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaee;--mute:#9aa3b2;--line:#262b35;--ok:#4ade80;--okbg:#12301d;--mid:#facc15;--midbg:#33290b;--bad:#f87171;--badbg:#3a1616;--acc:#7aa2ff}}
   *{box-sizing:border-box}
   body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{padding:20px 16px 8px;max-width:1200px;margin:auto}
+  header{padding:calc(20px + env(safe-area-inset-top)) 16px 8px;max-width:1200px;margin:auto}
   h1{font-size:22px;margin:0 0 4px}
   .sub{color:var(--mute);font-size:13px}
   main{max-width:1200px;margin:auto;padding:8px 16px 40px}
@@ -45,7 +53,14 @@
   .bars div.lo{background:var(--mid)}
   .lbl{display:flex;gap:4px;font-size:10px;color:var(--mute)}.lbl span{flex:1;text-align:center}
   details summary{cursor:pointer;font-weight:600}
-  .btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+  .btn:disabled{opacity:.55;cursor:default}
+  .note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .note[hidden]{display:none}
+  .note .grow{flex:1;min-width:200px}
+  .spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .lnk{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+  .btn{display:inline-block;border:0;cursor:pointer;font-family:inherit;background:var(--acc);color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
   .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--midbg);color:var(--mid);margin-left:4px}
   .empty{padding:20px;text-align:center;color:var(--mute)}
   .chart{display:flex;align-items:flex-end;gap:6px;height:110px}
@@ -58,9 +73,11 @@
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
     <div><h1>Screener semanal · S&P 100 + Nasdaq-100</h1>
     <div class="sub" id="sub">Cargando datos…</div></div>
-    <a id="runBtn" class="btn" target="_blank" rel="noopener">🔄 Lanzar búsqueda ahora</a>
+    <button id="runBtn" class="btn" hidden>🔄 Buscar ahora</button>
   </div>
   <div class="sub" id="tipo" style="margin-top:6px"></div>
+  <div id="runBox" class="note" hidden></div>
+  <div id="installBox" class="note" hidden></div>
 </header>
 <main>
   <div class="kpis" id="kpis"></div>
@@ -207,13 +224,80 @@ function init(){
   render(); renderHist();
 }
 
+/* ---------- Búsqueda manual desde la app (sin pasar por GitHub) ---------- */
+const RUN = {timer:null, lanzadaEn:null, generadoAntes:null};
+function runMsg(html, spin){ const b=$('#runBox'); b.hidden=false; b.innerHTML=(spin?'<div class="spin"></div>':'')+`<div class="grow">${html}</div>`; }
+function minutos(desde){ return Math.max(0, Math.round((Date.now()-new Date(desde))/60000)); }
+
+async function apiStatus(){
+  const r = await fetch('api/status', {cache:'no-store', credentials:'same-origin'});
+  if (!r.ok) throw r.status;
+  return r.json();
+}
+
+async function initRun(){
+  let st;
+  try { st = await apiStatus(); } catch(e) { return; }   // sin API (p. ej. vista previa): el botón no aparece
+  const b = $('#runBtn'); b.hidden = false; b.onclick = lanzar;
+  if (st.ultima && st.ultima.estado !== 'completed') seguir(st.ultima);
+}
+
+async function lanzar(){
+  if (!confirm('¿Lanzar una búsqueda ahora? Tarda unos 10–20 minutos. La del lunes se hará igualmente.')) return;
+  const b = $('#runBtn'); b.disabled = true;
+  runMsg('Lanzando búsqueda…', true);
+  try {
+    const r = await fetch('api/run', {method:'POST', credentials:'same-origin'});
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 409) { runMsg(j.error, true); seguir(j.ultima); return; }
+    if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+    RUN.lanzadaEn = Date.now(); RUN.generadoAntes = D && D.generado;
+    seguir({estado:'queued', inicio:new Date().toISOString()});
+  } catch(e) { b.disabled = false; runMsg('❌ No se pudo lanzar: ' + e.message); }
+}
+
+function seguir(u){
+  $('#runBtn').disabled = true;
+  if (!RUN.generadoAntes && typeof D !== 'undefined' && D) RUN.generadoAntes = D.generado;
+  const tick = async () => {
+    let st; try { st = await apiStatus(); } catch(e) { return; }
+    const x = st.ultima || u;
+    if (x.estado !== 'completed' || (RUN.lanzadaEn && new Date(x.inicio) < RUN.lanzadaEn - 60000)) {
+      runMsg(`Búsqueda ${x.tipo === 'programada' ? 'programada' : 'manual'} en marcha · ${minutos(x.inicio)} min (suele tardar 10–20). Puedes cerrar la app; seguirá sola.`, true);
+      return;
+    }
+    if (x.resultado !== 'success') { clearInterval(RUN.timer); $('#runBtn').disabled=false; runMsg('❌ La búsqueda terminó con error. Vuelve a intentarlo en un rato.'); return; }
+    // Terminada: esperar a que la web publique los datos nuevos
+    runMsg('✅ Búsqueda terminada. Publicando los datos nuevos…', true);
+    try {
+      const nd = await fetch('data/latest.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.json());
+      if (nd.generado !== RUN.generadoAntes) {
+        clearInterval(RUN.timer); $('#runBtn').disabled = false;
+        runMsg(`✅ Datos actualizados. <button class="lnk" onclick="location.reload()">Ver resultados</button>`);
+      }
+    } catch(e) {}
+  };
+  tick(); clearInterval(RUN.timer); RUN.timer = setInterval(tick, 20000);
+}
+
+/* ---------- Instalación como app (Android, iPhone, ordenador) ---------- */
+let deferredPrompt = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function installMsg(html){ const b=$('#installBox'); b.hidden=false; b.innerHTML=`<div class="grow">${html}</div><button class="lnk" onclick="localStorage.setItem('noInstall','1');this.parentNode.hidden=true">Ahora no</button>`; }
+window.addEventListener('beforeinstallprompt', e => {            // Chrome / Edge / Samsung Internet (Android y ordenador)
+  e.preventDefault(); deferredPrompt = e;
+  if (standalone || localStorage.getItem('noInstall')) return;
+  installMsg('📲 Instala el Screener como app en este dispositivo. <button class="btn" id="instBtn" style="margin-left:6px;padding:6px 12px">Instalar</button>');
+  $('#instBtn').onclick = async () => { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('#installBox').hidden = true; };
+});
+window.addEventListener('appinstalled', () => { $('#installBox').hidden = true; });
 (function(){
-  const user = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0];
-  const b = document.getElementById('runBtn');
-  if (location.hostname.endsWith('github.io') && repo) b.href = `https://github.com/${user}/${repo}/actions/workflows/screener-semanal.yml`;
-  else b.style.display = 'none';
-  b.title = 'Abre GitHub (con tu sesión iniciada): pulsa «Run workflow». Tarda 10-20 min; después recarga esta página.';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !standalone && !localStorage.getItem('noInstall'))
+    installMsg('📲 Para instalarla en el iPhone: pulsa <b>Compartir</b> <span style="font-size:16px">⎋</span> y luego <b>«Añadir a pantalla de inicio»</b>.');
 })();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+initRun();
 
 function renderHist(){
   if (!H.length) { $('#hist').innerHTML = '<div class="muted">Aún no hay semanas guardadas.</div>'; return; }

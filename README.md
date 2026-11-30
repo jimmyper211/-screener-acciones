@@ -42,3 +42,19 @@ A partir de ahí se actualiza solo cada lunes.
 - Las empresas que no presentan cuentas en la SEC con datos XBRL completos salen como N/D (no cumplen).
 - La deuda total de Yahoo incluye arrendamientos, así que el criterio de deuda es algo más exigente que con solo deuda financiera.
 - Es un filtro, no una recomendación de inversión.
+
+## App privada (Cloudflare Pages + Access)
+
+La web funciona como app instalable (PWA) en Android, iPhone y ordenador. El botón **Buscar ahora**
+lanza la búsqueda desde la propia app: `functions/api/run.js` llama a GitHub con un token que solo
+vive en Cloudflare, nunca en el navegador.
+
+| Archivo | Qué hace |
+|---|---|
+| `manifest.webmanifest`, `sw.js`, `icons/` | Hacen la web instalable y que abra sin conexión con los últimos datos |
+| `functions/api/status.js` | Dice si hay una búsqueda en marcha |
+| `functions/api/run.js` | Lanza una búsqueda manual (si no hay otra en marcha) |
+
+Variables en Cloudflare Pages (Settings → Variables and Secrets):
+- `GITHUB_REPO` = `jimmyper211/-screener-acciones`
+- `GITHUB_TOKEN` (secreto) = token de GitHub *fine-grained* con acceso solo a este repo y permiso **Actions: Read and write**
