@@ -1,0 +1,2162 @@
+{
+ "growth_estimates": {
+  "AAPL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ABBV": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ABNB": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ABT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ACN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ADBE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ADI": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ADP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ADSK": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AEP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ALAB": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ALNY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AMAT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AMD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AMGN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AMT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AMZN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ANET": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "APP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ARM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ASML": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AVGO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AXON": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "AXP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BAC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BKNG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BKR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BLK": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BMY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BNY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "BRK.B": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "C": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CAT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CCEP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CDNS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CEG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CMCSA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "COF": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "COP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "COST": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CPRT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CRM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CRWD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CRWV": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CSCO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CSX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CTAS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CVS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "CVX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DASH": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DDOG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DELL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DHR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DIS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DUK": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "DXCM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "EMR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "EXC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "FANG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "FAST": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "FDX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "FER": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "FTNT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GEHC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GEV": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GILD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GOOGL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "GS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "HD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "HON": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "HONA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "IBM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "IDXX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "INTC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "INTU": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ISRG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "JNJ": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "JPM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "KDP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "KLAC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "KO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LIN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LITE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LLY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LMT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LOW": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "LRCX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MAR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MCD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MCHP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MDLZ": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MDT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MELI": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "META": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MMM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MNST": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MPWR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MRK": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MRNA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MRVL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MSFT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MSTR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "MU": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NBIS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NEE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NFLX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NOW": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NVDA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "NXPI": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ODFL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ORCL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ORLY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PANW": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PAYX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PCAR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PDD": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PEP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PFE": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PG": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PLTR": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "PYPL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "QCOM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "REGN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "RKLB": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ROP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "ROST": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "RTX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SBUX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SCHW": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SHOP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SNDK": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SNPS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "SPCX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "STX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "T": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TER": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TMO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TMUS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TRI": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TSLA": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TTWO": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "TXN": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "UBER": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "UNH": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "UNP": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "UPS": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "USB": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "V": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "VRTX": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "VZ": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "WDAY": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "WDC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "WFC": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "WMT": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "XEL": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  },
+  "XOM": {
+   "index": [
+    "0q",
+    "+1q",
+    "0y",
+    "+1y",
+    "LTG"
+   ],
+   "columns": [
+    "stockTrend",
+    "indexTrend"
+   ]
+  }
+ }
+}
