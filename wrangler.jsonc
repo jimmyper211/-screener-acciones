@@ -1,0 +1,16 @@
+{
+  // Configuración del Worker "screener-acciones" en Cloudflare
+  "name": "screener-acciones",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "GITHUB_REPO": "jimmyper211/-screener-acciones"
+  },
+  // Mantiene las variables y secretos que se añadan en el panel de Cloudflare (p. ej. GITHUB_TOKEN)
+  "keep_vars": true
+}

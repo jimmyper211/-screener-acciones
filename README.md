@@ -43,7 +43,7 @@ A partir de ahí se actualiza solo cada lunes.
 - La deuda total de Yahoo incluye arrendamientos, así que el criterio de deuda es algo más exigente que con solo deuda financiera.
 - Es un filtro, no una recomendación de inversión.
 
-## App privada (Cloudflare Pages + Access)
+## App privada (Cloudflare Worker + Access)
 
 La web funciona como app instalable (PWA) en Android, iPhone y ordenador. El botón **Buscar ahora**
 lanza la búsqueda desde la propia app: `functions/api/run.js` llama a GitHub con un token que solo
@@ -52,9 +52,10 @@ vive en Cloudflare, nunca en el navegador.
 | Archivo | Qué hace |
 |---|---|
 | `manifest.webmanifest`, `sw.js`, `icons/` | Hacen la web instalable y que abra sin conexión con los últimos datos |
+| `wrangler.jsonc`, `src/worker.js`, `.assetsignore` | Configuración del Worker de Cloudflare: sirve la app y las rutas `/api/*` |
 | `functions/api/status.js` | Dice si hay una búsqueda en marcha |
 | `functions/api/run.js` | Lanza una búsqueda manual (si no hay otra en marcha) |
 
-Variables en Cloudflare Pages (Settings → Variables and Secrets):
+Variables en el Worker (Settings → Variables and Secrets). `GITHUB_REPO` ya va en `wrangler.jsonc`:
 - `GITHUB_REPO` = `jimmyper211/-screener-acciones`
 - `GITHUB_TOKEN` (secreto) = token de GitHub *fine-grained* con acceso solo a este repo y permiso **Actions: Read and write**

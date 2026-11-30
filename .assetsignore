@@ -1,0 +1,15 @@
+# Archivos que NO se publican en la web (solo se publica la app y los datos)
+.git
+.github
+.assetsignore
+.wrangler
+node_modules
+src
+functions
+screener
+requirements.txt
+wrangler.jsonc
+package.json
+package-lock.json
+README.md
+PROMPT.md
