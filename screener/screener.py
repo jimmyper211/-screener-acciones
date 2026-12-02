@@ -277,7 +277,21 @@ def yahoo_data(ticker):
         "caja_total": _num(info.get("totalCash")),
         "ebitda_ttm": _num(info.get("ebitda")),
         "moneda_financiera": info.get("financialCurrency"),
+        # v2: datos para el contexto del beneficio (PER/PEG ajustados)
+        "market_cap": _num(info.get("marketCap")),
+        "per": _num(info.get("trailingPE")),
+        "insiders": _num(info.get("heldPercentInsiders")),
+        "volumen_acc": _num(info.get("averageVolume")),
+        "volumen_usd": None,
+        "crec_bpa_1a": None,
+        "splits": [],
     }
+    try:
+        sp = t.splits
+        if sp is not None and len(sp):
+            out["splits"] = [(d.date(), float(r)) for d, r in sp.items() if r and r > 0]
+    except Exception:
+        pass
     # Crecimiento esperado del BPA a 5 años (consenso). Yahoo lo da como "LTG" o "+5y".
     try:
         ge = t.growth_estimates
@@ -286,6 +300,8 @@ def yahoo_data(ticker):
                 "index": [str(i) for i in ge.index], "columns": [str(c) for c in ge.columns]}
             idx = {str(i).strip().lower(): i for i in ge.index}
             col = next((c for c in ge.columns if str(c).lower() in ("stocktrend", "stock")), ge.columns[0])
+            if "+1y" in idx:
+                out["crec_bpa_1a"] = _num(ge.loc[idx["+1y"], col])
             for key in ("ltg", "+5y", "5y", "next 5 years (per annum)"):
                 if key in idx:
                     out["crec_bpa_5a"] = _num(ge.loc[idx[key], col])
@@ -392,6 +408,17 @@ def main():
         except Exception as e:
             log("  SEC error", e)
             facts = None
+        ctx = None
+        if facts:
+            try:
+                import compounders as C
+                r2 = C.metricas_sec(facts)
+                if r2:
+                    m2, crudo2 = r2
+                    C.metricas_yahoo(m2, crudo2, y)
+                    ctx = m2
+            except Exception as e:
+                log("  contexto", tk, e)
         f = fundamentals_from_sec(facts) if facts else {
             "moneda_estados": None, "ingresos": [], "roce": [], "cagr": None, "roce_medio": None,
             "roce_peor": None, "anios_roce": 0, "ultimo_ejercicio": None, "nota": ["Sin datos en SEC EDGAR"]}
@@ -403,7 +430,8 @@ def main():
             if y["ebitda_ttm"] > 0:
                 nd_ratio = neta / y["ebitda_ttm"]
 
-        row = {"ticker": tk, "indices": idx, **y, **f, "deuda_neta_ebitda": nd_ratio, "caja_neta": caja_neta}
+        y_sin_splits = {k: v for k, v in y.items() if k != "splits"}
+        row = {"ticker": tk, "indices": idx, **y_sin_splits, **f, "deuda_neta_ebitda": nd_ratio, "caja_neta": caja_neta, "_ctx": ctx}
         row["criterios"], row["estado"], row["falla"] = evaluate(row)
         hist_insuf = any("Menos de" in n for n in f["nota"]) or f["anios_roce"] < U["anios"]
         row["historial_insuficiente"] = bool(hist_insuf)
@@ -417,6 +445,15 @@ def main():
         r["m"] = {"peg": r["peg"], "cagr_ingresos_10a": r["cagr"], "deuda_neta_ebitda": r["deuda_neta_ebitda"],
                   "caja_neta": r["caja_neta"], "roce_medio_10a": r["roce_medio"] if r["anios_roce"] >= U["anios"] else None,
                   "roce_peor": r["roce_peor"], "per_forward": r["per_forward"], "crec_bpa_5a": r["crec_bpa_5a"]}
+        ctx = r.pop("_ctx", None)
+        r["avisos"] = []
+        if ctx:
+            import compounders as C
+            for k in ("per", "per_ajustado", "per_normalizado", "peg_ajustado", "peg_hist", "peg_fwd1", "no_operativo_pct",
+                      "fase_inversion", "capex_ventas", "capex_ventas_media5", "capex_ratio", "fcf_ni_5a", "fcf_mant_ni_5a",
+                      "cagr_nopat_ps_5a", "cagr_bpa_5a", "market_cap", "margen_op_medio_10a", "dilucion_anual", "insiders"):
+                r["m"][k] = ctx.get(k)
+            r["avisos"] = C.avisos({**ctx, **r["m"], "roic_10a": r["m"]["roce_medio_10a"]})
         r["criterios"], r["estado"], r["puntos"] = _evaluar(EST["criterios"], r["m"])
         series[r["ticker"]] = {"ingresos": r.pop("ingresos"), "roic": r.pop("roce")}
         r["falla"] = [k for k, v in r["criterios"].items() if v != "si"]

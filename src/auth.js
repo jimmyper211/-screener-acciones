@@ -8,7 +8,7 @@ const EMAIL_RE = /^[^\s@<>"'(),;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,}$/;
 export const db = env => env.USUARIOS.get(env.USUARIOS.idFromName('principal'));
 const adminEmail = env => (env.ADMIN_EMAIL || '').trim().toLowerCase();
 const limpiar = e => String(e || '').trim().toLowerCase();
-const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function leerCookie(request) {
   const m = (request.headers.get('Cookie') || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`));
@@ -30,7 +30,7 @@ export async function usuarioActual(request, env) {
   return db(env).sesion(await huella(t));
 }
 
-async function enviarEmail(env, { to, subject, html, text }) {
+export async function enviarEmail(env, { to, subject, html, text }) {
   const from = env.EMAIL_FROM || 'Screener <acceso@mewbl.com>';
   if (env.MODO_PRUEBA === 'true') { console.log('[MODO_PRUEBA] email a', to, subject, text); return true; }
   if (env.RESEND_API_KEY) {
@@ -50,7 +50,7 @@ async function enviarEmail(env, { to, subject, html, text }) {
   return false;
 }
 
-const plantilla = (titulo, cuerpo) => `<!doctype html><html><body style="font-family:system-ui,Arial,sans-serif;background:#f6f7f9;padding:24px">
+export const plantilla = (titulo, cuerpo) => `<!doctype html><html><body style="font-family:system-ui,Arial,sans-serif;background:#f6f7f9;padding:24px">
 <div style="max-width:440px;margin:auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #e5e7eb">
 <div style="font-weight:700;font-size:18px;margin-bottom:12px">📊 Screener de Acciones</div>
 <div style="font-size:15px;color:#16181d">${titulo}</div>${cuerpo}
@@ -94,14 +94,21 @@ export async function rutasAuth(request, env, pathname) {
       });
     }
     if (r.estado !== 'aprobado') return json({ ok: true, estado: r.estado });
-    return new Response(JSON.stringify({ ok: true, estado: 'aprobado', email, rol: r.rol }), {
+    return new Response(JSON.stringify({ ok: true, estado: 'aprobado', email, rol: r.rol, avisos: r.avisos }), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Set-Cookie': cookie(token, r.dias * 86400) },
     });
   }
 
   if (pathname === '/api/auth/yo') {
     const u = await usuarioActual(request, env);
-    return u ? json({ ok: true, email: u.email, rol: u.rol }) : json({ error: 'Sin sesión' }, 401);
+    return u ? json({ ok: true, email: u.email, rol: u.rol, avisos: u.avisos !== 0 }) : json({ error: 'Sin sesión' }, 401);
+  }
+
+  if (pathname === '/api/auth/avisos' && request.method === 'POST') {
+    const u = await usuarioActual(request, env);
+    if (!u) return json({ error: 'Sin sesión' }, 401);
+    await db(env).setAvisos(u.email, !!body.on);
+    return json({ ok: true, avisos: !!body.on });
   }
 
   if (pathname === '/api/auth/salir' && request.method === 'POST') {

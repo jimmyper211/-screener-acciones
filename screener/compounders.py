@@ -53,6 +53,9 @@ T = {
     "capex": [("us-gaap", "PaymentsToAcquirePropertyPlantAndEquipment"), ("us-gaap", "PaymentsToAcquireProductiveAssets"),
               ("ifrs-full", "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities")],
     "acq": [("us-gaap", "PaymentsToAcquireBusinessesNetOfCashAcquired"), ("us-gaap", "PaymentsToAcquireBusinessesGross")],
+    "dna": [("us-gaap", "DepreciationDepletionAndAmortization"), ("us-gaap", "DepreciationAmortizationAndAccretionNet"),
+            ("us-gaap", "DepreciationAndAmortization"), ("us-gaap", "Depreciation"),
+            ("ifrs-full", "DepreciationAndAmortisationExpense"), ("ifrs-full", "DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss")],
     "cash": [("us-gaap", "CashAndCashEquivalentsAtCarryingValue"),
              ("us-gaap", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"),
              ("ifrs-full", "CashAndCashEquivalents")],
@@ -110,6 +113,11 @@ def _cagr(v_fin, v_ini, n):
     return (v_fin / v_ini) ** (1 / n) - 1
 
 
+def _tasa(ebt, tax):
+    """Tasa efectiva de impuestos, acotada a 0-35% (21% si no hay datos)."""
+    return min(max(tax / ebt, 0), 0.35) if (ebt and tax is not None and ebt > 0) else 0.21
+
+
 def metricas_sec(facts):
     rev, unit = S._series(facts, S.REVENUE_TAGS, True)
     if len(rev) < 5:
@@ -119,7 +127,7 @@ def metricas_sec(facts):
         return None
     serie = lambda k, dur: S._series(facts, T[k], dur, unit)[0]
     ni, tax, gp, cost = serie("ni", True), serie("tax", True), serie("gp", True), serie("cost", True)
-    cfo, capex, acq = serie("cfo", True), serie("capex", True), serie("acq", True)
+    cfo, capex, acq, dna = serie("cfo", True), serie("capex", True), serie("acq", True), serie("dna", True)
     cash = serie("cash", False)
     ebit, _ = S._series(facts, S.EBIT_TAGS, True, unit)
     ebt, _ = S._series(facts, S.EBT_TAGS, True, unit)
@@ -138,53 +146,85 @@ def metricas_sec(facts):
 
     nis = [at(ni, k) for k in range(10)]
     m["anios_perdidas_10a"] = sum(v < 0 for v in nis) if all(v is not None for v in nis) else None
-    m["anios_con_datos_beneficio"] = sum(v is not None for v in nis)
 
-    roics = []
-    for k in range(10):
+    # EBIT de cada año (con respaldo: beneficio antes de impuestos + gastos financieros)
+    def ebit_k(k):
         e = at(ebit, k)
         if e is None:
             b = at(ebt, k)
             e = None if b is None else b + (at(intr, k) or 0)
+        return e
+
+    roics, nopats = [], []
+    for k in range(11):
+        e = ebit_k(k)
+        t = _tasa(at(ebt, k), at(tax, k))
+        nopats.append(None if e is None else e * (1 - t))
+        if k >= 10:
+            continue
         a, c, ca = at(assets, k), at(curl, k), at(cash, k) or 0
         if e is None or a is None or c is None or a - c - ca <= 0:
             roics.append(None)
             continue
-        b, t = at(ebt, k), at(tax, k)
-        tasa = min(max(t / b, 0), 0.35) if (b and t is not None and b > 0) else 0.21
-        roics.append(e * (1 - tasa) / (a - c - ca))
+        roics.append(e * (1 - t) / (a - c - ca))
     for n in (5, 7, 10):
         vals = roics[:n]
         m[f"roic_{n}a"] = sum(vals) / n if all(v is not None for v in vals) else None
     m["roic_min_10a"] = min(roics) if all(v is not None for v in roics) else None
+    m["anios_roic_sobre_15"] = sum(v >= 0.15 for v in roics if v is not None) if any(v is not None for v in roics) else None
 
-    mb, mo = [], []
-    for k in range(3):
+    # Márgenes (media de 3 años) y margen operativo medio a 10 años (para el beneficio normalizado)
+    mb, mo, mo10, tasas = [], [], [], []
+    for k in range(10):
         r = at(rev, k)
         if not r:
             continue
-        g = at(gp, k)
-        if g is None and at(cost, k) is not None:
-            g = r - at(cost, k)
-        if g is not None:
-            mb.append(g / r)
-        if at(ebit, k) is not None:
-            mo.append(at(ebit, k) / r)
+        e = ebit_k(k)
+        if e is not None:
+            mo10.append(e / r)
+            tasas.append(_tasa(at(ebt, k), at(tax, k)))
+        if k < 3:
+            g = at(gp, k)
+            if g is None and at(cost, k) is not None:
+                g = r - at(cost, k)
+            if g is not None:
+                mb.append(g / r)
+            if e is not None:
+                mo.append(e / r)
     m["margen_bruto"] = sum(mb) / len(mb) if len(mb) >= 2 else None
     m["margen_operativo"] = sum(mo) / len(mo) if len(mo) >= 2 else None
+    m["margen_op_medio_10a"] = sum(mo10) / len(mo10) if len(mo10) >= 5 else None
+    tasa_media = sum(tasas) / len(tasas) if tasas else 0.21
 
-    f5 = [(at(cfo, k), at(capex, k) or 0, at(ni, k)) for k in range(5)]
-    if all(c is not None and n is not None for c, _, n in f5):
-        sni = sum(n for _, _, n in f5)
-        m["fcf_ni_5a"] = sum(c - x for c, x, _ in f5) / sni if sni > 0 else None
+    # Contexto del beneficio del último ejercicio
+    e0, b0, r0 = ebit_k(0), at(ebt, 0), at(rev, 0)
+    m["nopat_ult"] = nopats[0]
+    m["no_operativo_pct"] = (b0 - e0) / b0 if (b0 and e0 is not None and b0 > 0) else None
+    m["nopat_normalizado"] = r0 * m["margen_op_medio_10a"] * (1 - tasa_media) if (r0 and m["margen_op_medio_10a"]) else None
+
+    # Capex: intensidad de este año frente a la media de los 5 anteriores
+    def cx(k):
+        c, r = at(capex, k), at(rev, k)
+        return abs(c) / r if (c is not None and r) else None
+    hist = [cx(k) for k in range(1, 6) if cx(k) is not None]
+    m["capex_ventas"] = cx(0)
+    m["capex_ventas_media5"] = sum(hist) / len(hist) if len(hist) >= 3 else None
+    m["capex_ratio"] = m["capex_ventas"] / m["capex_ventas_media5"] if (m["capex_ventas"] is not None and m["capex_ventas_media5"]) else None
+    m["fase_inversion"] = bool(m["capex_ratio"] and m["capex_ratio"] >= 1.5)
+
+    # FCF / beneficio (5 años): real y "de mantenimiento" (flujo operativo − amortizaciones)
+    f5 = [(at(cfo, k), abs(at(capex, k) or 0), at(ni, k), at(dna, k)) for k in range(5)]
+    sni = sum(n for _, _, n, _ in f5 if n is not None)
+    if all(c is not None and n is not None for c, _, n, _ in f5) and sni > 0:
+        m["fcf_ni_5a"] = sum(c - x for c, x, _, _ in f5) / sni
+        m["fcf_mant_ni_5a"] = sum(c - d for c, _, _, d in f5) / sni if all(d is not None for *_, d in f5) else None
     else:
-        m["fcf_ni_5a"] = None
+        m["fcf_ni_5a"] = m["fcf_mant_ni_5a"] = None
+    m["fcf_ni_adj"] = (max(m["fcf_ni_5a"], m["fcf_mant_ni_5a"]) if (m["fase_inversion"] and m["fcf_mant_ni_5a"] is not None
+                       and m["fcf_ni_5a"] is not None) else m["fcf_ni_5a"])
 
     revs = [at(rev, k) for k in range(10)]
-    if all(revs):
-        m["adquisiciones_pct"] = sum(at(acq, k) or 0 for k in range(10)) / sum(revs)
-    else:
-        m["adquisiciones_pct"] = None
+    m["adquisiciones_pct"] = sum(abs(at(acq, k) or 0) for k in range(10)) / sum(revs) if all(revs) else None
 
     serie_out = lambda s, n: [{"fecha": fechas[k].isoformat(), "valor": at(s, k)} for k in range(n - 1, -1, -1) if at(s, k) is not None]
     crudo = {
@@ -192,6 +232,7 @@ def metricas_sec(facts):
         "roic": [{"fecha": fechas[k].isoformat(), "valor": roics[k]} for k in range(9, -1, -1) if roics[k] is not None],
         "eps": [{"fecha": fechas[k].isoformat(), "valor": at(eps, k)} for k in range(16) if at(eps, k) is not None],
         "shares": [{"fecha": fechas[k].isoformat(), "valor": at(shares, k)} for k in range(16) if at(shares, k) is not None],
+        "nopat": [{"fecha": fechas[k].isoformat(), "valor": nopats[k]} for k in range(11) if nopats[k] is not None],
     }
     return m, crudo
 
@@ -222,6 +263,16 @@ def yahoo(ticker):
             splits = [(d.date(), float(r)) for d, r in sp.items() if r and r > 0]
     except Exception:
         pass
+    crec_1a = None
+    try:   # crecimiento previsto del BPA el próximo año (consenso)
+        ge = t.growth_estimates
+        if ge is not None and not ge.empty:
+            idx = {str(i).strip().lower(): i for i in ge.index}
+            col = next((c for c in ge.columns if str(c).lower() in ("stocktrend", "stock")), ge.columns[0])
+            if "+1y" in idx:
+                crec_1a = S._num(ge.loc[idx["+1y"], col])
+    except Exception:
+        pass
     n = S._num
     precio = n(info.get("currentPrice") or info.get("regularMarketPrice"))
     vol = n(info.get("averageVolume") or info.get("averageDailyVolume3Month"))
@@ -231,8 +282,7 @@ def yahoo(ticker):
         "tipo": info.get("quoteType"), "precio": precio, "moneda_precio": info.get("currency"),
         "market_cap": n(info.get("marketCap")),
         "volumen_acc": vol, "volumen_usd": vol * precio if vol and precio else None,
-        "per": n(info.get("trailingPE")), "per_forward": n(info.get("forwardPE")),
-        "peg_analistas": n(info.get("pegRatio")) or n(info.get("trailingPegRatio")),
+        "per": n(info.get("trailingPE")), "per_forward": n(info.get("forwardPE")), "crec_bpa_1a": crec_1a,
         "insiders": n(info.get("heldPercentInsiders")),
         "deuda_total": n(info.get("totalDebt")), "caja_total": n(info.get("totalCash")), "ebitda_ttm": n(info.get("ebitda")),
         "splits": splits,
@@ -252,51 +302,100 @@ def ajustar_splits(serie, splits, inversa=False):
     return out
 
 
+def _cagr_serie(s, n):
+    """CAGR a n años de una serie [{fecha, valor}] tomando el último valor y el de hace n años (±45 días)."""
+    if not s:
+        return None
+    d = {date.fromisoformat(p["fecha"]): p["valor"] for p in s}
+    f0 = max(d)
+    v0 = _cerca(d, f0 - timedelta(days=round(AÑO * n)))
+    return _cagr(d[f0], v0, n)
+
+
 def metricas_yahoo(m, crudo, y):
-    m.update({k: y[k] for k in ("market_cap", "volumen_acc", "volumen_usd", "per", "per_forward", "peg_analistas", "insiders")})
+    """Añade las métricas de mercado y el contexto del beneficio (PER/PEG contable, ajustado, normalizado)."""
+    m.update({k: y.get(k) for k in ("market_cap", "volumen_acc", "volumen_usd", "per", "per_forward", "crec_bpa_1a", "insiders")})
+    m["caja_neta"] = False
     nd = None
-    if y["deuda_total"] is not None and y["caja_total"] is not None and y["ebitda_ttm"]:
+    if y.get("deuda_total") is not None and y.get("caja_total") is not None and y.get("ebitda_ttm"):
         neta = y["deuda_total"] - y["caja_total"]
         m["caja_neta"] = neta <= 0
         nd = neta / y["ebitda_ttm"] if y["ebitda_ttm"] > 0 else None
     m["deuda_neta_ebitda"] = nd
-    eps = ajustar_splits(crudo["eps"], y["splits"])
-    sh = ajustar_splits(crudo["shares"], y["splits"], inversa=True)
-    e = {p["fecha"]: p["valor"] for p in eps}
-    fechas = sorted(e, reverse=True)
-    def cagr_eps(n):
-        if len(fechas) <= n:
-            return None
-        d0 = date.fromisoformat(fechas[0])
-        objetivo = d0 - timedelta(days=round(AÑO * n))
-        cand = [f for f in fechas if abs((date.fromisoformat(f) - objetivo).days) <= 45]
-        return _cagr(e[fechas[0]], e[cand[0]], n) if cand else None
+
+    splits = y.get("splits") or []
+    eps = ajustar_splits(crudo.get("eps", []), splits)
+    sh = ajustar_splits(crudo.get("shares", []), splits, inversa=True)
     for n in (5, 10, 15):
-        m[f"cagr_bpa_{n}a"] = cagr_eps(n)
-    g5 = m["cagr_bpa_5a"]
-    m["peg_hist"] = m["per"] / (g5 * 100) if (m["per"] and m["per"] > 0 and g5 and g5 > 0) else None
-    s = {p["fecha"]: p["valor"] for p in sh}
-    sf = sorted(s, reverse=True)
+        m[f"cagr_bpa_{n}a"] = _cagr_serie(eps, n)
+
+    # Beneficio operativo por acción (sin partidas no operativas) y su crecimiento a 5 años
+    shd = {date.fromisoformat(p["fecha"]): p["valor"] for p in sh}
+    nopat_ps = []
+    for p in crudo.get("nopat", []):
+        s_ = _cerca(shd, date.fromisoformat(p["fecha"])) if shd else None
+        if s_:
+            nopat_ps.append({"fecha": p["fecha"], "valor": p["valor"] / s_})
+    m["cagr_nopat_ps_5a"] = _cagr_serie(nopat_ps, 5)
+
+    mc, misma_moneda = m.get("market_cap"), m.get("moneda_estados") == "USD"
+    pos = lambda v: v is not None and v > 0
+    m["per_ajustado"] = mc / m["nopat_ult"] if (mc and misma_moneda and pos(m.get("nopat_ult"))) else None
+    m["per_normalizado"] = mc / m["nopat_normalizado"] if (mc and misma_moneda and pos(m.get("nopat_normalizado"))) else None
+    g5, gop, g1 = m.get("cagr_bpa_5a"), m.get("cagr_nopat_ps_5a"), m.get("crec_bpa_1a")
+    m["peg_hist"] = m["per"] / (g5 * 100) if (pos(m.get("per")) and pos(g5)) else None
+    m["peg_ajustado"] = m["per_ajustado"] / (gop * 100) if (pos(m["per_ajustado"]) and pos(gop)) else None
+    m["peg_fwd1"] = m["per_forward"] / (g1 * 100) if (pos(m.get("per_forward")) and pos(g1)) else None
+
+    sf = sorted(shd, reverse=True)
     m["dilucion_anual"] = None
     for n in (10, 5):
         if len(sf) > n:
-            m["dilucion_anual"] = _cagr(s[sf[0]], s[sf[n]], n)
+            m["dilucion_anual"] = _cagr(shd[sf[0]], shd[sf[n]], n)
             break
     return sorted(eps, key=lambda p: p["fecha"])
 
 
-def avisos(m):
-    a, cfg = [], EST["avisos"]
+def _pct(v):
+    return f"{v * 100:.0f}%".replace(".", ",")
+
+
+def avisos(m, cfg=None):
+    """Avisos de contexto y de datos raros (con los números del caso)."""
+    cfg = cfg or EST["avisos"]
+    a = []
     if m.get("adquisiciones_pct") is not None and m["adquisiciones_pct"] > cfg["adquisiciones_pct"]["max"]:
-        a.append({"id": "adquisiciones", "texto": cfg["adquisiciones_pct"]["texto"]})
+        a.append({"id": "adquisiciones", "texto": f"Crece en parte comprando empresas: las compras suman el {_pct(m['adquisiciones_pct'])} de las ventas de 10 años"})
     d = m.get("dilucion_anual")
     if d is not None and d >= cfg["dilucion_anual"]["max"]:
-        a.append({"id": "diluye", "texto": cfg["dilucion_anual"]["texto"]})
-    elif d is not None and d < 0:
-        a.append({"id": "recompra", "texto": cfg["recompra"]["texto"]})
-    peg = m.get("peg_hist")
-    if peg is not None and 0 < peg <= cfg["peg_oro"]["max"]:
-        a.append({"id": "peg_oro", "texto": cfg["peg_oro"]["texto"]})
+        a.append({"id": "diluye", "texto": f"Diluye a los accionistas: el nº de acciones sube un {_pct(d)} al año"})
+    elif d is not None and d < -0.005:
+        a.append({"id": "recompra", "texto": f"Recompra acciones: el nº de acciones baja un {_pct(-d)} al año"})
+    nop = m.get("no_operativo_pct")
+    if nop is not None and nop > cfg["inflado"]["min"]:
+        a.append({"id": "inflado", "texto": f"Beneficio inflado: el {_pct(nop)} del beneficio antes de impuestos viene de fuera del negocio (inversiones, plusvalías…). Mira el PER ajustado"})
+    elif nop is not None and nop < -cfg["inflado"]["min"]:
+        a.append({"id": "lastrado", "texto": f"Beneficio lastrado: partidas no operativas (intereses, pérdidas de inversiones) restan un {_pct(-nop)} del beneficio antes de impuestos"})
+    if m.get("fase_inversion"):
+        a.append({"id": "inversion", "texto": f"Fase de inversión fuerte: capex del {_pct(m['capex_ventas'])} de las ventas, {m['capex_ratio']:.1f}".replace(".", ",") + " veces su media de 5 años. El FCF está deprimido temporalmente"})
+    # Semáforo: datos que conviene revisar antes de creérselos
+    raro = []
+    pa, pc = m.get("per_ajustado"), m.get("per")
+    if m.get("peg_ajustado") is not None and m["peg_ajustado"] < 0.3:
+        raro.append("PEG ajustado muy bajo")
+    if pa is not None and pa < 5:
+        raro.append("PER ajustado muy bajo")
+    if m.get("cagr_nopat_ps_5a") is not None and m["cagr_nopat_ps_5a"] > 0.5:
+        raro.append("crecimiento > 50% anual")
+    if m.get("roic_10a") is not None and m["roic_10a"] > 0.8:
+        raro.append("ROIC > 80%")
+    if pa and pc and (pc / pa > 1.5 or pc / pa < 0.67):
+        raro.append(f"PER contable ({pc:.0f}) y ajustado ({pa:.0f}) muy distintos")
+    if raro:
+        a.append({"id": "revisar", "texto": "Revisar el dato: " + ", ".join(raro)})
+    peg = m.get("peg_ajustado")
+    if peg is not None and 0.3 <= peg <= cfg["peg_oro"]["max"]:
+        a.append({"id": "peg_oro", "texto": f"PEG ajustado de {peg:.2f}".replace(".", ",") + ": mirar con lupa"})
     return a
 
 
@@ -372,7 +471,7 @@ def main():
         "fecha": hoy, "generado": ahora, "tipo": tipo, "comparado_con": prev["fecha"] if prev else None,
         "fuentes": {"universo": "SEC (NYSE + Nasdaq)", "estados_financieros": "SEC EDGAR (descarga masiva companyfacts)",
                     "mercado": "Yahoo Finance (yfinance)"},
-        "criterios": crit, "prefiltro": PRE, "avisos_def": EST["avisos"],
+        "criterios": crit, "prefiltro": PRE, "avisos_def": EST["avisos"], "presets": EST.get("presets", []),
         "resumen": {"universo": len(uni), "sin_datos": sin_datos, "prefiltro": len(cand), "analizadas": len(empresas),
                     "excluidas": len(excluidas), "cumple": cumple, "casi": casi},
         "cambios": cambios, "empresas": empresas, "excluidas": excluidas,

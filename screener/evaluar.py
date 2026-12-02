@@ -41,8 +41,8 @@ def evaluar(criterios, m):
     fallos = [k for k, r in res.items() if r != "si"]
     if not fallos:
         estado = "cumple"
-    elif len(fallos) == 1 and res[fallos[0]] == "casi":
-        estado = "casi"
+    elif len(fallos) == 1 and res[fallos[0]] in ("casi", "nd"):
+        estado = "casi"   # falla por poco, o le falta un solo dato para poder confirmarlo
     else:
         estado = "no"
     puntos = round(100 * sum(r == "si" for r in res.values()) / len(res))

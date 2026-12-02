@@ -27,6 +27,8 @@ export class Usuarios extends DurableObject {
       CREATE TABLE IF NOT EXISTS sesiones (
         huella TEXT PRIMARY KEY, email TEXT NOT NULL, expira INTEGER NOT NULL);
     `);
+    // v2: preferencia de avisos por email (1 = sí, por defecto)
+    try { this.sql.exec('ALTER TABLE usuarios ADD COLUMN avisos INTEGER NOT NULL DEFAULT 1'); } catch (e) { /* ya existe */ }
   }
 
   _uno(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
@@ -74,13 +76,19 @@ export class Usuarios extends DurableObject {
     }
     this.sql.exec('INSERT INTO sesiones (huella, email, expira) VALUES (?, ?, ?)', huellaSesion, email, ahora + SESION_DIAS * 24 * 60 * MIN);
     this.sql.exec('UPDATE usuarios SET ultimo_acceso = ? WHERE email = ?', ahora, email);
-    return { ok: true, estado: 'aprobado', rol: u.rol, nuevo, dias: SESION_DIAS };
+    return { ok: true, estado: 'aprobado', rol: u.rol, avisos: u.avisos !== 0, nuevo, dias: SESION_DIAS };
   }
 
   async sesion(huellaSesion) {
-    const s = this._uno(`SELECT s.email, u.rol, u.estado FROM sesiones s JOIN usuarios u ON u.email = s.email
+    const s = this._uno(`SELECT s.email, u.rol, u.estado, u.avisos FROM sesiones s JOIN usuarios u ON u.email = s.email
                          WHERE s.huella = ? AND s.expira > ?`, huellaSesion, Date.now());
     return s && s.estado === 'aprobado' ? s : null;
+  }
+
+  async setAvisos(email, on) { this.sql.exec('UPDATE usuarios SET avisos = ? WHERE email = ?', on ? 1 : 0, email); }
+
+  async suscritos() {
+    return this.sql.exec("SELECT email FROM usuarios WHERE estado = 'aprobado' AND avisos = 1").toArray().map(r => r.email);
   }
 
   async cerrarSesion(huellaSesion) { this.sql.exec('DELETE FROM sesiones WHERE huella = ?', huellaSesion); }

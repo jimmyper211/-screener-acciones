@@ -58,6 +58,12 @@
   .strats button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;cursor:pointer}
   .strats button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   .mid{color:var(--mid);font-weight:600}
+  .porque{font-size:12px;white-space:normal;display:inline-block;max-width:340px;line-height:1.3}
+  .porque.p-cumple{color:var(--ok)}.porque.p-casi{color:var(--mid)}.porque.p-no{color:var(--mute)}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+  .ctx{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+  .ctxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+  .ctxg div{display:flex;flex-direction:column}.ctxg b{font-size:16px}
   .nota{display:inline-block;min-width:44px;text-align:center;font-weight:700;border-radius:999px;padding:2px 8px;
     background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 25%,transparent) var(--p),transparent var(--p));border:1px solid var(--line)}
   details.card>summary{cursor:pointer;font-weight:600}
@@ -142,6 +148,7 @@
   <details class="card" id="ajustes">
     <summary>⚙️ Ajustar criterios <span id="ajNote"></span></summary>
     <div class="muted" style="margin:8px 0">Los cambios solo afectan a tu vista y se guardan en este dispositivo. Los «cambios de la semana» y el histórico usan siempre los criterios por defecto.</div>
+    <div id="presets" class="presets"></div>
     <div id="crits"></div>
     <button class="ubtn" id="resetCrit" hidden style="margin-top:10px">↺ Volver a los criterios por defecto</button>
   </details>
@@ -194,8 +201,11 @@ const OTROS = {   // datos extra que se enseñan en la ficha si existen
   roce_peor: ['ROCE peor año', 'pct'], margen_bruto: ['Margen bruto', 'pct'], margen_operativo: ['Margen operativo', 'pct'],
   fcf_ni_5a: ['FCF / Beneficio (5a)', 'pct'], insiders: ['Insiders', 'pct'], dilucion_anual: ['Variación anual de nº de acciones', 'pct'],
   adquisiciones_pct: ['Compras de empresas / ventas (10a)', 'pct'], anios_perdidas_10a: ['Años en pérdidas (10a)', 'anios'],
+  per_ajustado: ['PER ajustado', 'num'], per_normalizado: ['PER normalizado', 'num'], peg_fwd1: ['PEG previsto (próximo año)', 'num'],
+  cagr_nopat_ps_5a: ['Crec. beneficio operativo/acción 5a', 'pct'], fcf_ni_5a: ['FCF / Beneficio real (5a)', 'pct'],
+  fcf_mant_ni_5a: ['FCF de mantenimiento / Beneficio (5a)', 'pct'], anios_roic_sobre_15: ['Años con ROIC ≥ 15% (de 10)', 'anios'],
 };
-const ICONO = {peg_oro: '💎', adquisiciones: '🛒', diluye: '⚠️', recompra: '🔁'};
+const ICONO = {peg_oro: '💎', adquisiciones: '🛒', diluye: '⚠️', recompra: '🔁', inflado: '🔍', lastrado: '📉', inversion: '🏗️', revisar: '❗'};
 
 let ESTS = [], EID = null, D = null, H = [], SERIES = null, CR = [], ROWS = [];
 let tab = 'cumple', sortK = 'puntos', sortDir = -1;
@@ -226,9 +236,22 @@ function evaluarTodo(){
   ROWS = D.empresas.map(e => {
     const res = {}; CR.forEach(c => res[c.id] = evalCrit(c, e.m));
     const fallos = CR.filter(c => res[c.id] !== 'si');
-    const estado = !fallos.length ? 'cumple' : fallos.length === 1 && res[fallos[0].id] === 'casi' ? 'casi' : 'no';
-    return {...e, res, estado, puntos: Math.round(100 * (CR.length - fallos.length) / CR.length), fallos: fallos.map(c => c.nombre)};
+    const estado = !fallos.length ? 'cumple' : fallos.length === 1 && ['casi', 'nd'].includes(res[fallos[0].id]) ? 'casi' : 'no';
+    return {...e, res, estado, puntos: Math.round(100 * (CR.length - fallos.length) / CR.length), fallos: fallos.map(c => c.nombre),
+            porque: porque(e, res, fallos)};
   });
+}
+
+function umbralTxt(c){
+  return c.op === 'rango' ? `${FMT[c.fmt](c.valor[0])}–${FMT[c.fmt](c.valor[1])}` : `${c.op === 'min' ? '≥' : '≤'} ${(FMT[c.fmt] || FMT.num)(c.valor)}`;
+}
+function porque(e, res, fallos){
+  if (!fallos.length) return '✔ Cumple todos los criterios';
+  const sinDato = fallos.filter(c => res[c.id] === 'nd'), malos = fallos.filter(c => res[c.id] !== 'nd');
+  const txt = c => { const v = e.m[metricaDe(c)]; return `${c.nombre.replace(/ \(.*\)/, '')} ${v == null ? '' : (FMT[c.fmt] || FMT.num)(v)} (${umbralTxt(c)})`; };
+  let out = malos.length ? (malos.length === 1 && res[malos[0].id] === 'casi' ? 'Falla por poco: ' : 'Falla: ') + malos.slice(0, 2).map(txt).join(' · ') + (malos.length > 2 ? ` y ${malos.length - 2} más` : '') : '';
+  if (sinDato.length) out += (out ? ' · ' : '') + 'Sin dato: ' + sinDato.map(c => c.nombre.replace(/ \(.*\)/, '')).join(', ');
+  return out;
 }
 
 /* ---------- Panel de ajustes ---------- */
@@ -260,6 +283,17 @@ function aplicarAjustes(){
   $('#resetCrit').hidden = !n;
   evaluarTodo(); pintarAjustes(); pintarKpis(); render();
 }
+function pintarPresets(){
+  const ps = D.presets || [];
+  $('#presets').innerHTML = ps.length ? '<span class="muted">Filtros listos:</span> ' + ps.map(p => `<button class="ubtn" data-p="${p.id}" title="${escH(p.descripcion)}">${escH(p.nombre)}</button>`).join(' ') : '';
+  document.querySelectorAll('#presets button').forEach(b => b.onclick = () => aplicarPreset(b.dataset.p));
+}
+function aplicarPreset(pid){
+  const pr = (D.presets || []).find(p => p.id === pid); if (!pr) return;
+  CR = D.criterios.map(c => ({...c, ...(pr.ajustes[c.id] || {})}));
+  aplicarAjustes();
+  runMsg(`Filtro «${escH(pr.nombre)}» aplicado: ${escH(pr.descripcion)}.`);
+}
 function restablecer(){ try { localStorage.removeItem(clave()); } catch (e) {} cargarCriterios(); aplicarAjustes(); }
 
 /* ---------- Tabla ---------- */
@@ -280,7 +314,7 @@ function filas(){
 const CLS = {si: 'ok', casi: 'mid', no: 'bad', nd: 'nd'};
 function celda(c, r){
   if (c.caja_neta_ok && r.m.caja_neta) return `<span class="ok">Caja neta</span>`;
-  const v = r.m[metricaDe(c)]; return `<span class="${CLS[r.res[c.id]]}">${v == null ? 'N/D' : (FMT[c.fmt] || FMT.num)(v)}</span>`;
+  const v = r.m[metricaDe(c)]; return v == null ? `<span class="nd" title="No hay dato para este criterio">sin dato</span>` : `<span class="${CLS[r.res[c.id]]}">${(FMT[c.fmt] || FMT.num)(v)}</span>`;
 }
 function render(){
   const rs = filas();
@@ -290,7 +324,8 @@ function render(){
   $('#tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th class="${c.l ? 'l' : ''}" data-k="${c.k}">${c.t}${flecha(c.k)}</th>`).join('') + '</tr></thead><tbody>' +
     (rs.length ? rs.slice(0, 400).map(r => `<tr class="row" data-t="${r.ticker}"><td class="l"><b>${r.ticker}</b> <span class="muted">${escH((r.nombre || '').slice(0, 28))}</span>` +
       (r.avisos || []).map(a => ` <span title="${escH(a.texto)}">${ICONO[a.id] || '•'}</span>`).join('') +
-      `<br><span class="muted" style="font-size:12px">${escH(r.sector || '')}${r.indices ? ' · ' + r.indices.map(i => i === 'S&P 100' ? 'SP100' : 'NDX').join('·') : ''}</span></td>` +
+      `<br><span class="muted" style="font-size:12px">${escH(r.sector || '')}${r.indices ? ' · ' + r.indices.map(i => i === 'S&P 100' ? 'SP100' : 'NDX').join('·') : ''}</span>` +
+      `<br><span class="porque p-${r.estado}">${escH(r.porque)}</span></td>` +
       `<td><span class="nota" style="--p:${r.puntos}%">${r.puntos}</span></td>` + CR.map(c => `<td>${celda(c, r)}</td>`).join('') + '</tr>').join('')
       : `<tr><td colspan="${cols.length}" class="empty">${tab === 'cumple' ? 'Ninguna empresa cumple todos los criterios. Mira «Casi cumplen» o «Todas» (ordenadas por nota).' : 'Sin empresas con estos filtros.'}</td></tr>`) + '</tbody>';
   if (rs.length > 400) $('#tbl').insertAdjacentHTML('beforeend', `<tfoot><tr><td colspan="${cols.length}" class="muted">Mostrando 400 de ${rs.length}. Usa los filtros para afinar.</td></tr></tfoot>`);
@@ -326,6 +361,7 @@ async function ficha(t){
       · <span class="pill p-${r.estado}">${est} · nota ${r.puntos}</span>${r.precio != null ? ` · ${coma(r.precio, 2)} ${r.moneda_precio || ''}` : ''}</div>
     ${(r.avisos || []).length ? '<div style="margin-top:10px">' + r.avisos.map(a => `<div>${ICONO[a.id] || '•'} ${escH(a.texto)}</div>`).join('') + '</div>' : ''}
     <table style="margin-top:12px">${crit}</table>
+    ${contexto(r)}
     <div id="fSeries" class="muted" style="margin-top:12px">Cargando históricos…</div>
     <div class="muted" style="margin-top:12px;font-size:13px">${otros}${r.m.ultimo_ejercicio || r.ultimo_ejercicio ? '<br>Último ejercicio en SEC: ' + (r.m.ultimo_ejercicio || r.ultimo_ejercicio) : ''}
       ${r.nota && r.nota.length ? '<br>Notas: ' + r.nota.map(escH).join(' · ') : ''}</div>`;
@@ -337,6 +373,22 @@ async function ficha(t){
       (s.bpa ? `<h3 style="font-size:14px;margin:16px 0 0">BPA por ejercicio (ajustado por splits)</h3>${bars(s.bpa, false)}` : '') +
       `<h3 style="font-size:14px;margin:16px 0 0">${EID === 'grandes' ? 'ROCE' : 'ROIC'} por ejercicio (en amarillo, por debajo del umbral)</h3>${bars(s.roic, true, roicC ? roicC.valor : null)}`;
   } catch (e) { const el = $('#fSeries'); if (el) el.textContent = 'No se pudieron cargar los históricos.'; }
+}
+
+function contexto(r){
+  const m = r.m, f = (v, t) => v == null ? '<span class="nd">sin dato</span>' : (FMT[t] || FMT.num)(v);
+  if (m.per_ajustado == null && m.per == null && m.capex_ratio == null) return '';
+  const pc = m.per, pa = m.per_ajustado, pn = m.per_normalizado;
+  let lectura = '';
+  if (pc && pa && pc / pa > 1.25) lectura = 'El PER contable es más alto que el ajustado: el negocio gana más de lo que dice el beneficio contable (hay gastos o pérdidas fuera del negocio).';
+  else if (pc && pa && pc / pa < 0.8) lectura = 'El PER contable es más bajo que el ajustado: el beneficio contable está inflado por partidas fuera del negocio. El PER real es el ajustado.';
+  if (pa && pn && pn / pa > 1.3) lectura += ' El PER normalizado es más alto: este año los márgenes están por encima de lo habitual.';
+  else if (pa && pn && pn / pa < 0.77) lectura += ' El PER normalizado es más bajo: este año los márgenes están por debajo de lo habitual.';
+  return `<div class="ctx"><b>Contexto del beneficio</b>
+    <div class="ctxg"><div><span class="muted">PER contable</span><b>${f(pc)}</b></div><div><span class="muted">PER ajustado</span><b>${f(pa)}</b></div><div><span class="muted">PER normalizado</span><b>${f(pn)}</b></div>
+    <div><span class="muted">No operativo / BAI</span><b>${f(m.no_operativo_pct, 'pct')}</b></div><div><span class="muted">Capex / ventas</span><b>${f(m.capex_ventas, 'pct')}</b> <span class="muted">media 5a ${f(m.capex_ventas_media5, 'pct')}</span></div>
+    <div><span class="muted">FCF / beneficio</span><b>${f(m.fcf_ni_5a, 'pct')}</b> <span class="muted">mantenimiento ${f(m.fcf_mant_ni_5a, 'pct')}</span></div></div>
+    ${lectura ? `<div style="margin-top:6px">${lectura}</div>` : ''}</div>`;
 }
 
 /* ---------- Cabecera, KPIs, cambios, histórico, metodología ---------- */
@@ -378,12 +430,15 @@ function pintarMetodo(){
     <b>Universo:</b> todas las empresas de NYSE y Nasdaq con cuentas en la SEC (una clase de acción por empresa). Se excluyen bancos, aseguradoras y gestoras.<br>
     <b>Filtro amplio previo:</b> crecimiento de ventas ≥ ${FMT.pct(D.prefiltro.cagr_ventas_min)}, como mucho ${D.prefiltro.anios_perdidas_max} años en pérdidas y ROIC medio 10a ≥ ${FMT.pct(D.prefiltro.roic_10a_min)}. Por debajo de eso no se pueden bajar los ajustes.<br>
     <b>ROIC</b> = EBIT × (1 − impuestos) ÷ (activo − pasivo corriente − caja). <b>Márgenes</b>: media de los 3 últimos ejercicios. <b>FCF</b> = flujo operativo − inversión en activos, suma de 5 años ÷ beneficio de 5 años.<br>
-    <b>BPA</b> ajustado por splits con el historial de Yahoo. <b>PEG histórico</b> = PER ÷ crecimiento anual del BPA en 5 años. <b>PEG analistas</b> = el que publica Yahoo (menos fiable).<br>
-    <b>Avisos:</b> 💎 PEG ≤ 1 · 🛒 crece en parte comprando empresas (aproximación a «ventas orgánicas») · ⚠️ diluye a los accionistas · 🔁 recompra acciones.<br>
+    <b>BPA</b> ajustado por splits con el historial de Yahoo.<br>
+    <b>PER ajustado</b> = capitalización ÷ beneficio operativo después de impuestos (sin plusvalías ni partidas fuera del negocio). <b>PER normalizado</b> = capitalización ÷ (ventas × margen operativo medio de 10 años, después de impuestos). <b>PER contable</b> = el de Yahoo.<br>
+    <b>PEG ajustado</b> (por defecto) = PER ajustado ÷ crecimiento anual del beneficio operativo por acción en 5 años. <b>PEG histórico</b> = PER contable ÷ crecimiento del BPA en 5 años. <b>PEG previsto</b> = PER previsto ÷ crecimiento previsto del BPA el próximo año (analistas). Pasado con pasado y futuro con futuro.<br>
+    <b>FCF ajustado</b>: si la empresa está en fase de inversión fuerte (capex ≥ 1,5 veces su media de 5 años), se usa el mejor entre el FCF real y el de mantenimiento (flujo operativo − amortizaciones).<br>
+    <b>Avisos:</b> 💎 PEG ajustado ≤ 1 · 🔍 beneficio inflado por partidas no operativas (> 15%) · 📉 beneficio lastrado por ellas · 🏗️ fase de inversión fuerte · ❗ dato a revisar (valores extremos o PER contable y ajustado muy distintos) · 🛒 crece en parte comprando empresas · ⚠️ diluye · 🔁 recompra.<br>
     <b>No automatizable:</b> recurrencia de ingresos y calidad de la asignación de capital (se aproximan con los avisos y el ROIC).` : `
     <b>Universo:</b> S&P 100 + Nasdaq-100 sin duplicados ni financieras. PEG de Yahoo; ROCE = EBIT ÷ (activo − pasivo corriente), media de 10 ejercicios (SEC).`;
   $('#metodo').innerHTML = `<b>Criterios por defecto:</b> ${lin}<br>${extra}<br>
-    <b>Nota:</b> % de criterios que cumple. <b>Casi cumple:</b> falla solo uno y por menos de un 10%. N/D = dato no disponible (no cumple).<br>
+    <b>Nota:</b> % de criterios que cumple. <b>Casi cumple:</b> falla solo uno y por menos de un 10%, o le falta un solo dato para confirmarlo. «Sin dato» (en gris) no es lo mismo que no cumplir: la empresa no se puede comprobar en ese punto.<br>
     Es un filtro para encontrar candidatas, no una recomendación de inversión.`;
   $('#excl').innerHTML = (D.excluidas || []).map(e => `${e.ticker} (${escH(e.nombre || '')})`).join(' · ') || 'Ninguna';
 }
@@ -403,7 +458,7 @@ async function cargarEstrategia(eid){
   const secs = [...new Set(D.empresas.map(r => r.sector))].sort();
   $('#fSec').innerHTML = '<option value="">Todos los sectores</option>' + secs.map(x => `<option>${escH(x)}</option>`).join('');
   $('#fIdx').hidden = !D.empresas.some(r => r.indices); $('#fIdx').value = '';
-  pintarCabecera(); pintarCambios(); renderHist(); pintarMetodo(); aplicarAjustes();
+  pintarCabecera(); pintarCambios(); renderHist(); pintarMetodo(); pintarPresets(); aplicarAjustes();
 }
 function initUI(){
   $('#strats').innerHTML = ESTS.map(e => `<button data-e="${e.id}">${escH(e.nombre)}</button>`).join('');
@@ -590,8 +645,13 @@ async function arrancar(){
   $('#login').hidden = true; $('#app').hidden = false;
   $('#userbar').innerHTML = `<span>👤 ${escH(YO.email)}</span>` +
     (YO.rol === 'admin' ? '<button class="ubtn" id="uBtn">👥 Usuarios</button>' : '') +
+    `<button class="ubtn" id="avBtn" title="Resumen del lunes y aviso cuando aparezca un PEG ≤ 1">🔔 Avisos por email: ${YO.avisos === false ? 'No' : 'Sí'}</button>` +
     '<button class="ubtn" id="outBtn">Salir</button>';
   $('#outBtn').onclick = salir;
+  $('#avBtn').onclick = async () => {
+    const on = YO.avisos === false; const {status} = await post('api/auth/avisos', {on});
+    if (status === 200) { YO.avisos = on; $('#avBtn').textContent = `🔔 Avisos por email: ${on ? 'Sí' : 'No'}`; runMsg(on ? '🔔 Te avisaremos por email cada lunes y cuando aparezca un PEG ≤ 1.' : 'Avisos por email desactivados.'); }
+  };
   if (YO.rol === 'admin') {
     $('#uBtn').onclick = () => { const c = $('#adminCard'); c.hidden = !c.hidden; if (!c.hidden) { cargarUsuarios(); c.scrollIntoView({behavior: 'smooth'}); } };
     cargarUsuarios();

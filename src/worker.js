@@ -7,6 +7,7 @@ import { onRequestGet as status } from '../functions/api/status.js';
 import { onRequestPost as run } from '../functions/api/run.js';
 import { json } from '../functions/api/_github.js';
 import { rutasAuth, usuarioActual } from './auth.js';
+import { rutaAvisos } from './avisos.js';
 export { Usuarios } from './usuarios.js';
 
 export default {
@@ -16,6 +17,8 @@ export default {
     const headers = new Headers(request.headers);
     headers.delete('X-Screener-Usuario');
     request = new Request(request, { headers });
+
+    if (pathname === '/api/interno/avisos' && request.method === 'POST') return rutaAvisos(request, env);
 
     if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/admin/')) {
       return (await rutasAuth(request, env, pathname)) || json({ error: 'No encontrado' }, 404);

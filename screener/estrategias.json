@@ -6,10 +6,64 @@
       "nombre": "Grandes QARP",
       "descripcion": "S&P 100 + Nasdaq-100: calidad a precio razonable en grandes empresas.",
       "criterios": [
-        {"id": "peg", "nombre": "PEG", "metrica": "peg", "op": "max", "valor": 1.2, "rango": [0.5, 3], "paso": 0.1, "fmt": "num"},
-        {"id": "cagr", "nombre": "CAGR ingresos 10a", "metrica": "cagr_ingresos_10a", "op": "min", "valor": 0.08, "rango": [0, 0.3], "paso": 0.01, "fmt": "pct"},
-        {"id": "deuda", "nombre": "Deuda neta / EBITDA", "metrica": "deuda_neta_ebitda", "op": "max", "valor": 1.5, "rango": [0, 4], "paso": 0.1, "fmt": "x", "caja_neta_ok": true},
-        {"id": "roce", "nombre": "ROCE medio 10a", "metrica": "roce_medio_10a", "op": "min", "valor": 0.18, "rango": [0, 0.5], "paso": 0.01, "fmt": "pct"}
+        {
+          "id": "peg",
+          "nombre": "PEG",
+          "op": "max",
+          "valor": 1.2,
+          "rango": [
+            0.5,
+            3
+          ],
+          "paso": 0.1,
+          "fmt": "num",
+          "variantes": {
+            "ajustado (beneficio operativo)": "peg_ajustado",
+            "histórico (BPA 5a)": "peg_hist",
+            "Yahoo (v1)": "peg"
+          },
+          "variante": "ajustado (beneficio operativo)"
+        },
+        {
+          "id": "cagr",
+          "nombre": "CAGR ingresos 10a",
+          "metrica": "cagr_ingresos_10a",
+          "op": "min",
+          "valor": 0.08,
+          "rango": [
+            0,
+            0.3
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "deuda",
+          "nombre": "Deuda neta / EBITDA",
+          "metrica": "deuda_neta_ebitda",
+          "op": "max",
+          "valor": 1.5,
+          "rango": [
+            0,
+            4
+          ],
+          "paso": 0.1,
+          "fmt": "x",
+          "caja_neta_ok": true
+        },
+        {
+          "id": "roce",
+          "nombre": "ROCE medio 10a",
+          "metrica": "roce_medio_10a",
+          "op": "min",
+          "valor": 0.18,
+          "rango": [
+            0,
+            0.5
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        }
       ]
     },
     {
@@ -25,26 +79,349 @@
         "market_cap_max": 20000000000
       },
       "criterios": [
-        {"id": "tamano", "grupo": "Tamaño", "nombre": "Capitalización", "metrica": "market_cap", "op": "rango", "valor": [300000000, 10000000000], "rango": [150000000, 20000000000], "paso": 50000000, "fmt": "usd"},
-        {"id": "volumen", "grupo": "Tamaño", "nombre": "Volumen diario", "variantes": {"acciones": "volumen_acc", "dólares": "volumen_usd"}, "variante": "acciones", "op": "min", "valor": 1000000, "rango": [0, 10000000], "paso": 100000, "fmt": "num"},
-        {"id": "ventas", "grupo": "Crecimiento", "nombre": "CAGR ventas", "variantes": {"10 años": "cagr_ventas_10a", "15 años": "cagr_ventas_15a"}, "variante": "10 años", "op": "min", "valor": 0.10, "rango": [0.03, 0.4], "paso": 0.01, "fmt": "pct"},
-        {"id": "bpa", "grupo": "Crecimiento", "nombre": "CAGR BPA", "variantes": {"10 años": "cagr_bpa_10a", "15 años": "cagr_bpa_15a"}, "variante": "10 años", "op": "min", "valor": 0.12, "rango": [0, 0.5], "paso": 0.01, "fmt": "pct"},
-        {"id": "perdidas", "grupo": "Crecimiento", "nombre": "Años en pérdidas (últimos 10)", "metrica": "anios_perdidas_10a", "op": "max", "valor": 0, "rango": [0, 3], "paso": 1, "fmt": "anios"},
-        {"id": "roic", "grupo": "Calidad", "nombre": "ROIC medio", "variantes": {"5 años": "roic_5a", "7 años": "roic_7a", "10 años": "roic_10a"}, "variante": "10 años", "op": "min", "valor": 0.18, "rango": [0.08, 0.5], "paso": 0.01, "fmt": "pct"},
-        {"id": "mbruto", "grupo": "Calidad", "nombre": "Margen bruto (media 3a)", "metrica": "margen_bruto", "op": "min", "valor": 0.45, "rango": [0, 0.9], "paso": 0.01, "fmt": "pct"},
-        {"id": "moper", "grupo": "Calidad", "nombre": "Margen operativo (media 3a)", "metrica": "margen_operativo", "op": "min", "valor": 0.15, "rango": [0, 0.6], "paso": 0.01, "fmt": "pct"},
-        {"id": "deuda", "grupo": "Solvencia y caja", "nombre": "Deuda neta / EBITDA", "metrica": "deuda_neta_ebitda", "op": "max", "valor": 1.3, "rango": [0, 4], "paso": 0.1, "fmt": "x", "caja_neta_ok": true},
-        {"id": "fcf", "grupo": "Solvencia y caja", "nombre": "FCF / Beneficio neto (5a)", "metrica": "fcf_ni_5a", "op": "min", "valor": 0.85, "rango": [0, 1.5], "paso": 0.05, "fmt": "pct"},
-        {"id": "insiders", "grupo": "Directiva", "nombre": "Insiders", "metrica": "insiders", "op": "min", "valor": 0.05, "rango": [0, 0.5], "paso": 0.01, "fmt": "pct"},
-        {"id": "peg", "grupo": "Precio", "nombre": "PEG", "variantes": {"histórico (BPA 5a)": "peg_hist", "analistas": "peg_analistas"}, "variante": "histórico (BPA 5a)", "op": "max", "valor": 1.5, "rango": [0.3, 3], "paso": 0.1, "fmt": "num"},
-        {"id": "per", "grupo": "Precio", "nombre": "PER", "metrica": "per", "op": "max", "valor": 40, "rango": [5, 80], "paso": 1, "fmt": "num"}
+        {
+          "id": "tamano",
+          "grupo": "Tamaño",
+          "nombre": "Capitalización",
+          "metrica": "market_cap",
+          "op": "rango",
+          "valor": [
+            300000000,
+            10000000000
+          ],
+          "rango": [
+            150000000,
+            20000000000
+          ],
+          "paso": 50000000,
+          "fmt": "usd"
+        },
+        {
+          "id": "volumen",
+          "grupo": "Tamaño",
+          "nombre": "Volumen diario",
+          "variantes": {
+            "acciones": "volumen_acc",
+            "dólares": "volumen_usd"
+          },
+          "variante": "acciones",
+          "op": "min",
+          "valor": 1000000,
+          "rango": [
+            0,
+            10000000
+          ],
+          "paso": 100000,
+          "fmt": "num"
+        },
+        {
+          "id": "ventas",
+          "grupo": "Crecimiento",
+          "nombre": "CAGR ventas",
+          "variantes": {
+            "10 años": "cagr_ventas_10a",
+            "15 años": "cagr_ventas_15a"
+          },
+          "variante": "10 años",
+          "op": "min",
+          "valor": 0.1,
+          "rango": [
+            0.03,
+            0.4
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "bpa",
+          "grupo": "Crecimiento",
+          "nombre": "CAGR BPA",
+          "variantes": {
+            "10 años": "cagr_bpa_10a",
+            "15 años": "cagr_bpa_15a"
+          },
+          "variante": "10 años",
+          "op": "min",
+          "valor": 0.12,
+          "rango": [
+            0,
+            0.5
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "perdidas",
+          "grupo": "Crecimiento",
+          "nombre": "Años en pérdidas (últimos 10)",
+          "metrica": "anios_perdidas_10a",
+          "op": "max",
+          "valor": 0,
+          "rango": [
+            0,
+            3
+          ],
+          "paso": 1,
+          "fmt": "anios"
+        },
+        {
+          "id": "roic",
+          "grupo": "Calidad",
+          "nombre": "ROIC medio",
+          "variantes": {
+            "5 años": "roic_5a",
+            "7 años": "roic_7a",
+            "10 años": "roic_10a"
+          },
+          "variante": "10 años",
+          "op": "min",
+          "valor": 0.18,
+          "rango": [
+            0.08,
+            0.5
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "mbruto",
+          "grupo": "Calidad",
+          "nombre": "Margen bruto (media 3a)",
+          "metrica": "margen_bruto",
+          "op": "min",
+          "valor": 0.45,
+          "rango": [
+            0,
+            0.9
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "moper",
+          "grupo": "Calidad",
+          "nombre": "Margen operativo (media 3a)",
+          "metrica": "margen_operativo",
+          "op": "min",
+          "valor": 0.15,
+          "rango": [
+            0,
+            0.6
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "deuda",
+          "grupo": "Solvencia y caja",
+          "nombre": "Deuda neta / EBITDA",
+          "metrica": "deuda_neta_ebitda",
+          "op": "max",
+          "valor": 1.3,
+          "rango": [
+            0,
+            4
+          ],
+          "paso": 0.1,
+          "fmt": "x",
+          "caja_neta_ok": true
+        },
+        {
+          "id": "fcf",
+          "grupo": "Solvencia y caja",
+          "nombre": "FCF / Beneficio neto (5a)",
+          "op": "min",
+          "valor": 0.85,
+          "rango": [
+            0,
+            1.5
+          ],
+          "paso": 0.05,
+          "fmt": "pct",
+          "variantes": {
+            "ajustado si invierte fuerte": "fcf_ni_adj",
+            "real": "fcf_ni_5a"
+          },
+          "variante": "ajustado si invierte fuerte"
+        },
+        {
+          "id": "insiders",
+          "grupo": "Directiva",
+          "nombre": "Insiders",
+          "metrica": "insiders",
+          "op": "min",
+          "valor": 0.05,
+          "rango": [
+            0,
+            0.5
+          ],
+          "paso": 0.01,
+          "fmt": "pct"
+        },
+        {
+          "id": "peg",
+          "grupo": "Precio",
+          "nombre": "PEG",
+          "variantes": {
+            "ajustado (beneficio operativo)": "peg_ajustado",
+            "histórico (BPA 5a)": "peg_hist",
+            "previsto (próximo año)": "peg_fwd1"
+          },
+          "variante": "ajustado (beneficio operativo)",
+          "op": "max",
+          "valor": 1.5,
+          "rango": [
+            0.3,
+            3
+          ],
+          "paso": 0.1,
+          "fmt": "num"
+        },
+        {
+          "id": "per",
+          "grupo": "Precio",
+          "nombre": "PER",
+          "op": "max",
+          "valor": 40,
+          "rango": [
+            5,
+            80
+          ],
+          "paso": 1,
+          "fmt": "num",
+          "variantes": {
+            "ajustado": "per_ajustado",
+            "normalizado": "per_normalizado",
+            "contable": "per"
+          },
+          "variante": "ajustado"
+        }
       ],
       "avisos": {
-        "adquisiciones_pct": {"max": 0.10, "texto": "Crece en parte comprando empresas (adquisiciones > 10% de las ventas en 10 años)"},
-        "dilucion_anual": {"max": 0.02, "texto": "Diluye a los accionistas (acciones +2% al año o más)"},
-        "recompra": {"texto": "Recompra acciones (el nº de acciones baja)"},
-        "peg_oro": {"max": 1.0, "texto": "PEG ≤ 1: mirar con lupa"}
-      }
+        "adquisiciones_pct": {
+          "max": 0.1,
+          "texto": "Crece en parte comprando empresas (adquisiciones > 10% de las ventas en 10 años)"
+        },
+        "dilucion_anual": {
+          "max": 0.02,
+          "texto": "Diluye a los accionistas (acciones +2% al año o más)"
+        },
+        "recompra": {
+          "texto": "Recompra acciones (el nº de acciones baja)"
+        },
+        "peg_oro": {
+          "max": 1.0,
+          "texto": "PEG ≤ 1: mirar con lupa"
+        },
+        "inflado": {
+          "min": 0.15,
+          "texto": "Beneficio inflado por partidas no operativas"
+        }
+      },
+      "presets": [
+        {
+          "id": "estricto",
+          "nombre": "Estricto (Javi)",
+          "descripcion": "Los criterios originales de Javi",
+          "ajustes": {}
+        },
+        {
+          "id": "equilibrado",
+          "nombre": "Equilibrado",
+          "descripcion": "Algo más flexible: más candidatas que revisar a mano",
+          "ajustes": {
+            "volumen": {
+              "variante": "dólares",
+              "valor": 2000000
+            },
+            "ventas": {
+              "valor": 0.08
+            },
+            "bpa": {
+              "valor": 0.1
+            },
+            "perdidas": {
+              "valor": 1
+            },
+            "roic": {
+              "variante": "7 años",
+              "valor": 0.15
+            },
+            "mbruto": {
+              "valor": 0.4
+            },
+            "moper": {
+              "valor": 0.12
+            },
+            "deuda": {
+              "valor": 2.0
+            },
+            "fcf": {
+              "valor": 0.75
+            },
+            "insiders": {
+              "valor": 0.02
+            },
+            "peg": {
+              "valor": 1.8
+            },
+            "per": {
+              "valor": 45
+            }
+          }
+        },
+        {
+          "id": "amplio",
+          "nombre": "Amplio",
+          "descripcion": "Para explorar: casi cualquier empresa de calidad razonable",
+          "ajustes": {
+            "tamano": {
+              "valor": [
+                150000000,
+                20000000000
+              ]
+            },
+            "volumen": {
+              "variante": "dólares",
+              "valor": 1000000
+            },
+            "ventas": {
+              "valor": 0.05
+            },
+            "bpa": {
+              "valor": 0.07
+            },
+            "perdidas": {
+              "valor": 2
+            },
+            "roic": {
+              "variante": "5 años",
+              "valor": 0.12
+            },
+            "mbruto": {
+              "valor": 0.3
+            },
+            "moper": {
+              "valor": 0.1
+            },
+            "deuda": {
+              "valor": 3.0
+            },
+            "fcf": {
+              "valor": 0.6
+            },
+            "insiders": {
+              "valor": 0
+            },
+            "peg": {
+              "valor": 2.5
+            },
+            "per": {
+              "valor": 60
+            }
+          }
+        }
+      ]
     }
   ]
 }

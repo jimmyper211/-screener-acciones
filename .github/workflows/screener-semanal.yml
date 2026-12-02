@@ -47,6 +47,12 @@ jobs:
           SEC_CACHE: /tmp/sec
         run: python screener/run.py
 
+      - name: Avisos por email
+        if: success() || failure()
+        env:
+          AVISOS_TOKEN: ${{ secrets.AVISOS_TOKEN }}
+        run: python screener/avisar.py || true
+
       - name: Guardar resultados en el repositorio
         if: success() || failure()   # guarda lo que haya salido bien aunque una estrategia falle
         run: |
