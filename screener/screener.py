@@ -23,7 +23,7 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+DATA = ROOT / "data" / "grandes"
 CFG = json.loads((Path(__file__).parent / "config.json").read_text(encoding="utf-8"))
 U = CFG["umbrales"]
 
@@ -366,7 +366,7 @@ def main():
     today = date.today().isoformat()
     tipo = "programada" if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else "manual"
     ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    DATA.mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "snapshots").mkdir(exist_ok=True)
     # Los cambios se comparan siempre con la última búsqueda PROGRAMADA (la del lunes).
     base_p = DATA / "ultima_programada.json"
@@ -409,7 +409,19 @@ def main():
         row["historial_insuficiente"] = bool(hist_insuf)
         rows.append(row)
 
-    rows.sort(key=lambda r: (r["peg"] is None, r["peg"] if r["peg"] is not None else 0))
+    # Formato común de la v2 (mismas métricas y evaluación que usa la app)
+    from evaluar import estrategia as _est, evaluar as _evaluar
+    EST = _est("grandes")
+    series = {}
+    for r in rows:
+        r["m"] = {"peg": r["peg"], "cagr_ingresos_10a": r["cagr"], "deuda_neta_ebitda": r["deuda_neta_ebitda"],
+                  "caja_neta": r["caja_neta"], "roce_medio_10a": r["roce_medio"] if r["anios_roce"] >= U["anios"] else None,
+                  "roce_peor": r["roce_peor"], "per_forward": r["per_forward"], "crec_bpa_5a": r["crec_bpa_5a"]}
+        r["criterios"], r["estado"], r["puntos"] = _evaluar(EST["criterios"], r["m"])
+        series[r["ticker"]] = {"ingresos": r.pop("ingresos"), "roic": r.pop("roce")}
+        r["falla"] = [k for k, v in r["criterios"].items() if v != "si"]
+    (DATA / "series.json").write_text(json.dumps(series, separators=(",", ":"), default=str), encoding="utf-8")
+    rows.sort(key=lambda r: (-r["puntos"], r["peg"] if r["peg"] is not None else 99))
 
     cumple = [r["ticker"] for r in rows if r["estado"] == "cumple"]
     casi = [r["ticker"] for r in rows if r["estado"] == "casi"]
@@ -426,6 +438,8 @@ def main():
             cambios["salen_indice"] = sorted(pu - set(uni))
 
     out = {
+        "estrategia": {k: EST[k] for k in ("id", "nombre", "descripcion")},
+        "criterios": EST["criterios"],
         "fecha": today,
         "generado": ahora,
         "tipo": tipo,

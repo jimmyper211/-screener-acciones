@@ -1,6 +1,6 @@
 {
   // Configuración del Worker "screener-acciones" en Cloudflare
-  "name": "screener-acciones",
+  "name": "screener-v2",   // versión de pruebas; al pasar a la principal vuelve a "screener-acciones"
   "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -10,6 +10,8 @@
   },
   "vars": {
     "GITHUB_REPO": "jimmyper211/-screener-acciones",
+    // Rama de GitHub donde se lanzan las búsquedas desde esta app
+    "GITHUB_BRANCH": "v2",
     // Remitente de los emails (dominio verificado en Resend)
     "EMAIL_FROM": "Screener de Acciones <acceso@mewbl.com>",
     // "false" = cada registro nuevo espera tu aprobación · "true" = entra cualquiera con su email

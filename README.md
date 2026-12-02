@@ -1,4 +1,4 @@
-# Screener semanal · S&P 100 + Nasdaq-100
+# Screener de Acciones (v2: estrategias)
 
 Busca cada lunes las empresas del S&P 100 y del Nasdaq-100 que cumplen los 4 criterios:
 
@@ -68,3 +68,16 @@ Variables en el Worker (Settings → Variables and Secrets). `GITHUB_REPO` ya va
 - Usuarios, códigos y sesiones se guardan en un Durable Object con SQLite (`src/usuarios.js`). Los códigos y sesiones se guardan solo como huella SHA-256.
 - Emails enviados con **Resend** (`RESEND_API_KEY`, secreto en Cloudflare) desde `EMAIL_FROM` (dominio `mewbl.com` verificado en Resend).
 - `/data/*` y `/api/*` exigen sesión; la página de la app es pública para poder mostrar la pantalla de entrada.
+
+## Versión 2: estrategias
+
+| Estrategia | Universo | Código |
+|---|---|---|
+| **Grandes QARP** (la de la v1) | S&P 100 + Nasdaq-100 | `screener/screener.py` |
+| **Compounders de Javi** | Todas las empresas de NYSE + Nasdaq, 300 M – 10.000 M | `screener/compounders.py` |
+
+- Criterios por defecto en `screener/estrategias.json`. En la app, **⚙️ Ajustar criterios** permite a cada usuario cambiarlos para su vista (se guardan en su dispositivo).
+- `screener/run.py` lanza todas las estrategias (o la de `ESTRATEGIA`) y escribe `data/estrategias.json`.
+- Datos por estrategia en `data/<id>/` (`latest.json`, `history.json`, `series.json`).
+- Compounders usa la descarga masiva de la SEC (`companyfacts.zip`, ≈1 GB) y Yahoo solo para las que pasan el filtro amplio.
+- Copia de seguridad de la v1: rama `v1-estable`.

@@ -54,6 +54,19 @@
   .lbl{display:flex;gap:4px;font-size:10px;color:var(--mute)}.lbl span{flex:1;text-align:center}
   details summary{cursor:pointer;font-weight:600}
   .btn:disabled{opacity:.55;cursor:default}
+  .strats{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .strats button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;cursor:pointer}
+  .strats button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .mid{color:var(--mid);font-weight:600}
+  .nota{display:inline-block;min-width:44px;text-align:center;font-weight:700;border-radius:999px;padding:2px 8px;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 25%,transparent) var(--p),transparent var(--p));border:1px solid var(--line)}
+  details.card>summary{cursor:pointer;font-weight:600}
+  .cgrp{margin-top:10px}.cg{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .crow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .crow.mod .cn{color:var(--acc);font-weight:600}
+  .crow .cn{flex:1;min-width:170px}
+  .cin{width:110px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+  .cvar{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
   #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   #login[hidden],#app[hidden]{display:none}
   .lcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:380px;width:100%}
@@ -102,7 +115,7 @@
 <div id="app" hidden>
 <header>
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-    <div><h1>Screener semanal · S&P 100 + Nasdaq-100</h1>
+    <div><h1 id="titulo">Screener de Acciones</h1>
     <div class="sub" id="sub">Cargando datos…</div></div>
     <button id="runBtn" class="btn" hidden>🔄 Buscar ahora</button>
   </div>
@@ -120,13 +133,22 @@
     </form>
     <div id="uList" class="muted">Cargando…</div>
   </div>
+  <div class="strats" id="strats"></div>
+  <div class="sub" id="stratDesc" style="margin:6px 0 0"></div>
   <div class="kpis" id="kpis"></div>
 
   <div class="card"><h2 id="chgTitle">Cambios de esta semana</h2><div class="chg" id="cambios"></div></div>
 
+  <details class="card" id="ajustes">
+    <summary>⚙️ Ajustar criterios <span id="ajNote"></span></summary>
+    <div class="muted" style="margin:8px 0">Los cambios solo afectan a tu vista y se guardan en este dispositivo. Los «cambios de la semana» y el histórico usan siempre los criterios por defecto.</div>
+    <div id="crits"></div>
+    <button class="ubtn" id="resetCrit" hidden style="margin-top:10px">↺ Volver a los criterios por defecto</button>
+  </details>
+
   <div class="tabs" id="tabs">
     <button data-t="cumple" class="on">✅ Cumplen</button>
-    <button data-t="casi">🟡 Casi cumplen</button>
+    <button data-t="casi">🟡 Casi</button>
     <button data-t="todas">Todas</button>
   </div>
   <div class="filters">
@@ -151,118 +173,249 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const pct = v => v == null ? '<span class="nd">N/D</span>' : (v*100).toFixed(1).replace('.',',') + '%';
-const bn = v => (v/1e9).toFixed(1).replace('.',',') + ' mil M';
-const num = (v,d=2) => v == null ? '<span class="nd">N/D</span>' : v.toFixed(d).replace('.',',');
-const CRIT = {peg:'PEG', cagr:'CAGR ingresos 10a', deuda:'Deuda neta/EBITDA', roce:'ROCE medio 10a'};
-let D, H = [], tab = 'cumple', sortK = 'peg', sortDir = 1;
+const coma = (v, d) => v.toFixed(d).replace('.', ',');
+const ND = '<span class="nd">N/D</span>';
+const compacto = v => { const a = Math.abs(v);
+  return a >= 1e9 ? coma(v / 1e9, 1) + ' mil M' : a >= 1e6 ? coma(v / 1e6, 1) + ' M' : a >= 1e3 ? coma(v / 1e3, 0) + ' mil' : coma(v, 0); };
+const FMT = {
+  pct: v => coma(v * 100, 1) + '%',
+  x: v => coma(v, 2) + 'x',
+  num: v => Math.abs(v) >= 1e5 ? compacto(v) : coma(v, 2),
+  usd: v => compacto(v) + ' $',
+  anios: v => String(Math.round(v)),
+};
+const fmt = (v, f) => v == null ? ND : (FMT[f] || FMT.num)(v);
+const OTROS = {   // datos extra que se enseñan en la ficha si existen
+  market_cap: ['Capitalización', 'usd'], volumen_acc: ['Volumen medio (acciones/día)', 'num'], volumen_usd: ['Volumen medio ($/día)', 'usd'],
+  per: ['PER', 'num'], per_forward: ['PER forward', 'num'], peg_hist: ['PEG histórico (BPA 5a)', 'num'], peg_analistas: ['PEG analistas', 'num'],
+  cagr_bpa_5a: ['CAGR BPA 5a', 'pct'], cagr_bpa_10a: ['CAGR BPA 10a', 'pct'], cagr_bpa_15a: ['CAGR BPA 15a', 'pct'],
+  cagr_ventas_10a: ['CAGR ventas 10a', 'pct'], cagr_ventas_15a: ['CAGR ventas 15a', 'pct'], crec_bpa_5a: ['Crec. BPA esperado 5a', 'pct'],
+  roic_5a: ['ROIC medio 5a', 'pct'], roic_7a: ['ROIC medio 7a', 'pct'], roic_10a: ['ROIC medio 10a', 'pct'], roic_min_10a: ['ROIC peor año (10a)', 'pct'],
+  roce_peor: ['ROCE peor año', 'pct'], margen_bruto: ['Margen bruto', 'pct'], margen_operativo: ['Margen operativo', 'pct'],
+  fcf_ni_5a: ['FCF / Beneficio (5a)', 'pct'], insiders: ['Insiders', 'pct'], dilucion_anual: ['Variación anual de nº de acciones', 'pct'],
+  adquisiciones_pct: ['Compras de empresas / ventas (10a)', 'pct'], anios_perdidas_10a: ['Años en pérdidas (10a)', 'anios'],
+};
+const ICONO = {peg_oro: '💎', adquisiciones: '🛒', diluye: '⚠️', recompra: '🔁'};
 
-function cls(c){ return c.cumple === true ? 'ok' : (c.cumple === false ? 'bad' : 'nd'); }
-function deudaTxt(r){ return r.caja_neta ? 'Caja neta' : (r.deuda_neta_ebitda == null ? 'N/D' : r.deuda_neta_ebitda.toFixed(2).replace('.',',')+'x'); }
+let ESTS = [], EID = null, D = null, H = [], SERIES = null, CR = [], ROWS = [];
+let tab = 'cumple', sortK = 'puntos', sortDir = -1;
 
-const COLS = [
-  {k:'nombre', t:'Empresa', l:1, f:r => `<b>${r.ticker}</b> <span class="muted">${r.nombre}</span>`},
-  {k:'indices', t:'Índice', l:1, f:r => r.indices.map(i => i === 'S&P 100' ? 'SP100' : 'NDX').join(' · ')},
-  {k:'sector', t:'Sector', l:1, f:r => r.sector},
-  {k:'precio', t:'Precio', f:r => r.precio == null ? 'N/D' : r.precio.toFixed(2).replace('.',',') + ' ' + (r.moneda_precio || '')},
-  {k:'peg', t:'PEG', f:r => `<span class="${cls(r.criterios.peg)}">${num(r.peg)}</span>`},
-  {k:'cagr', t:'CAGR ingr. 10a', f:r => `<span class="${cls(r.criterios.cagr)}">${pct(r.cagr)}</span>`},
-  {k:'deuda_neta_ebitda', t:'DN/EBITDA', f:r => `<span class="${cls(r.criterios.deuda)}">${deudaTxt(r)}</span>`},
-  {k:'roce_medio', t:'ROCE medio', f:r => `<span class="${cls(r.criterios.roce)}">${pct(r.roce_medio)}</span>`},
-  {k:'roce_peor', t:'ROCE peor año', f:r => pct(r.roce_peor)},
-];
-
-function rowsFor(){
-  let rs = D.empresas.filter(r => tab === 'todas' || r.estado === tab);
-  const fi = $('#fIdx').value, fs = $('#fSec').value;
-  if (fi) rs = rs.filter(r => r.indices.includes(fi));
-  if (fs) rs = rs.filter(r => r.sector === fs);
-  const key = r => sortK === 'deuda_neta_ebitda' && r.caja_neta ? -1e9 : r[sortK];
-  return rs.sort((a,b) => {
-    const x = key(a), y = key(b);
-    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
-    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir;
+/* ---------- Criterios: valores por defecto + ajustes del usuario ---------- */
+const metricaDe = c => c.variantes ? c.variantes[c.variante] : c.metrica;
+const clave = () => 'criterios_' + EID;
+function cargarCriterios(){
+  let aj = {}; try { aj = JSON.parse(localStorage.getItem(clave()) || '{}'); } catch (e) {}
+  CR = D.criterios.map(c => ({...c, ...(aj[c.id] || {})}));
+}
+function guardarCriterios(){
+  const aj = {};
+  CR.forEach((c, i) => { const d = D.criterios[i];
+    if (JSON.stringify(c.valor) !== JSON.stringify(d.valor) || c.variante !== d.variante) aj[c.id] = {valor: c.valor, variante: c.variante}; });
+  try { localStorage.setItem(clave(), JSON.stringify(aj)); } catch (e) {}
+  return Object.keys(aj).length;
+}
+function evalCrit(c, m){
+  if (c.caja_neta_ok && m.caja_neta) return 'si';
+  const v = m[metricaDe(c)]; if (v == null) return 'nd';
+  const M = 0.10, val = c.valor;
+  if (c.op === 'min') return v >= val ? 'si' : v >= val - Math.abs(val) * M ? 'casi' : 'no';
+  if (c.op === 'max') return v <= val ? 'si' : v <= val + Math.abs(val) * M ? 'casi' : 'no';
+  const [lo, hi] = val; return lo <= v && v <= hi ? 'si' : lo * (1 - M) <= v && v <= hi * (1 + M) ? 'casi' : 'no';
+}
+function evaluarTodo(){
+  ROWS = D.empresas.map(e => {
+    const res = {}; CR.forEach(c => res[c.id] = evalCrit(c, e.m));
+    const fallos = CR.filter(c => res[c.id] !== 'si');
+    const estado = !fallos.length ? 'cumple' : fallos.length === 1 && res[fallos[0].id] === 'casi' ? 'casi' : 'no';
+    return {...e, res, estado, puntos: Math.round(100 * (CR.length - fallos.length) / CR.length), fallos: fallos.map(c => c.nombre)};
   });
 }
 
+/* ---------- Panel de ajustes ---------- */
+const enPantalla = (c, v) => c.fmt === 'pct' ? +(v * 100).toFixed(2) : c.fmt === 'usd' ? +(v / 1e6).toFixed(0) : v;
+const desdePantalla = (c, v) => c.fmt === 'pct' ? v / 100 : c.fmt === 'usd' ? v * 1e6 : v;
+const unidad = c => c.fmt === 'pct' ? '%' : c.fmt === 'usd' ? 'M $' : c.fmt === 'x' ? 'x' : c.fmt === 'anios' ? 'años' : '';
+function pintarAjustes(){
+  const grupos = {}; CR.forEach((c, i) => (grupos[c.grupo || 'Criterios'] ||= []).push([c, i]));
+  const inp = (c, i, k, v) => `<input type="number" class="cin" data-i="${i}" data-k="${k}" step="${enPantalla(c, c.paso) || 'any'}"
+      min="${enPantalla(c, c.rango[0])}" max="${enPantalla(c, c.rango[1])}" value="${enPantalla(c, v)}">`;
+  $('#crits').innerHTML = Object.entries(grupos).map(([g, cs]) => `<div class="cgrp"><div class="cg">${g}</div>` + cs.map(([c, i]) => {
+    const def = D.criterios[i], cambiado = JSON.stringify(c.valor) !== JSON.stringify(def.valor) || c.variante !== def.variante;
+    const sel = c.variantes ? `<select class="cvar" data-i="${i}">${Object.keys(c.variantes).map(k => `<option ${k === c.variante ? 'selected' : ''}>${k}</option>`).join('')}</select>` : '';
+    const ctl = c.op === 'rango' ? `entre ${inp(c, i, 0, c.valor[0])} y ${inp(c, i, 1, c.valor[1])}` : `${c.op === 'min' ? '≥' : '≤'} ${inp(c, i, -1, c.valor)}`;
+    return `<div class="crow${cambiado ? ' mod' : ''}"><span class="cn">${c.nombre}</span>${sel}<span class="cc">${ctl} <span class="muted">${unidad(c)}</span></span></div>`;
+  }).join('') + '</div>').join('');
+  document.querySelectorAll('.cin').forEach(el => el.onchange = () => {
+    const c = CR[el.dataset.i], k = +el.dataset.k; let v = desdePantalla(c, parseFloat(el.value.replace(',', '.')));
+    if (isNaN(v)) return pintarAjustes();
+    v = Math.min(Math.max(v, c.rango[0]), c.rango[1]);
+    if (k >= 0) { c.valor = [...c.valor]; c.valor[k] = v; } else c.valor = v;
+    aplicarAjustes();
+  });
+  document.querySelectorAll('.cvar').forEach(el => el.onchange = () => { CR[el.dataset.i].variante = el.value; aplicarAjustes(); });
+}
+function aplicarAjustes(){
+  const n = guardarCriterios();
+  $('#ajNote').innerHTML = n ? `<span class="tag">${n} ajuste${n > 1 ? 's' : ''} tuyo${n > 1 ? 's' : ''}</span>` : '<span class="muted">(por defecto)</span>';
+  $('#resetCrit').hidden = !n;
+  evaluarTodo(); pintarAjustes(); pintarKpis(); render();
+}
+function restablecer(){ try { localStorage.removeItem(clave()); } catch (e) {} cargarCriterios(); aplicarAjustes(); }
+
+/* ---------- Tabla ---------- */
+function filas(){
+  let rs = ROWS.filter(r => tab === 'todas' || r.estado === tab);
+  const fi = $('#fIdx').value, fs = $('#fSec').value;
+  if (fi) rs = rs.filter(r => (r.indices || []).includes(fi));
+  if (fs) rs = rs.filter(r => r.sector === fs);
+  const key = r => { if (sortK === 'puntos') return r.puntos; if (sortK === 'nombre') return r.ticker;
+    const c = CR.find(c => c.id === sortK); if (!c) return null;
+    return c.caja_neta_ok && r.m.caja_neta ? -1e9 : r.m[metricaDe(c)]; };
+  const pegC = CR.find(c => c.id === 'peg'), peg = r => pegC ? r.m[metricaDe(pegC)] : null;
+  return rs.sort((a, b) => { const x = key(a), y = key(b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    const d = (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir;
+    return d || ((peg(a) ?? 99) - (peg(b) ?? 99)); });
+}
+const CLS = {si: 'ok', casi: 'mid', no: 'bad', nd: 'nd'};
+function celda(c, r){
+  if (c.caja_neta_ok && r.m.caja_neta) return `<span class="ok">Caja neta</span>`;
+  const v = r.m[metricaDe(c)]; return `<span class="${CLS[r.res[c.id]]}">${v == null ? 'N/D' : (FMT[c.fmt] || FMT.num)(v)}</span>`;
+}
 function render(){
-  const rs = rowsFor();
-  let cols = [...COLS];
-  if (tab !== 'cumple') cols.push({k:'estado', t:tab === 'casi' ? 'Falla en' : 'Estado', l:1, f:r =>
-    tab === 'casi' ? r.falla.map(k => CRIT[k]).join(', ')
-    : `<span class="pill p-${r.estado}">${r.estado === 'cumple' ? 'Cumple' : r.estado === 'casi' ? 'Casi' : 'No'}</span>`});
-  const head = '<tr>' + cols.map(c => `<th class="${c.l?'l':''}" data-k="${c.k}">${c.t}${sortK===c.k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('') + '</tr>';
-  const body = rs.length ? rs.map(r => `<tr class="row" data-t="${r.ticker}">` + cols.map(c => `<td class="${c.l?'l':''}">${c.f(r)}</td>`).join('') + '</tr>').join('')
-    : `<tr><td colspan="${cols.length}" class="empty">${tab === 'cumple' ? 'Esta semana ninguna empresa cumple los 4 criterios. Mira la pestaña «Casi cumplen».' : 'Sin empresas con estos filtros.'}</td></tr>`;
-  $('#tbl').innerHTML = '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
-  document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => {
-    const k = th.dataset.k; if (k === sortK) sortDir *= -1; else { sortK = k; sortDir = 1; } render(); });
+  const rs = filas();
+  const corto = c => c.nombre.replace(/ \(.*\)/, '').replace('Capitalización', 'Cap.').replace('Volumen diario', 'Volumen').replace('Deuda neta / EBITDA', 'DN/EBITDA') + (c.variantes ? ` <span class="muted">${c.variante.split(' ')[0]}</span>` : '');
+  const cols = [{k:'nombre', t:'Empresa', l:1}, {k:'puntos', t:'Nota'}, ...CR.map(c => ({k:c.id, t:corto(c)}))];
+  const flecha = k => sortK === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
+  $('#tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th class="${c.l ? 'l' : ''}" data-k="${c.k}">${c.t}${flecha(c.k)}</th>`).join('') + '</tr></thead><tbody>' +
+    (rs.length ? rs.slice(0, 400).map(r => `<tr class="row" data-t="${r.ticker}"><td class="l"><b>${r.ticker}</b> <span class="muted">${escH((r.nombre || '').slice(0, 28))}</span>` +
+      (r.avisos || []).map(a => ` <span title="${escH(a.texto)}">${ICONO[a.id] || '•'}</span>`).join('') +
+      `<br><span class="muted" style="font-size:12px">${escH(r.sector || '')}${r.indices ? ' · ' + r.indices.map(i => i === 'S&P 100' ? 'SP100' : 'NDX').join('·') : ''}</span></td>` +
+      `<td><span class="nota" style="--p:${r.puntos}%">${r.puntos}</span></td>` + CR.map(c => `<td>${celda(c, r)}</td>`).join('') + '</tr>').join('')
+      : `<tr><td colspan="${cols.length}" class="empty">${tab === 'cumple' ? 'Ninguna empresa cumple todos los criterios. Mira «Casi cumplen» o «Todas» (ordenadas por nota).' : 'Sin empresas con estos filtros.'}</td></tr>`) + '</tbody>';
+  if (rs.length > 400) $('#tbl').insertAdjacentHTML('beforeend', `<tfoot><tr><td colspan="${cols.length}" class="muted">Mostrando 400 de ${rs.length}. Usa los filtros para afinar.</td></tr></tfoot>`);
+  document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => { const k = th.dataset.k;
+    if (k === sortK) sortDir *= -1; else { sortK = k; const c = CR.find(c => c.id === k); sortDir = k === 'puntos' ? -1 : (c && c.op === 'min' ? -1 : 1); } render(); });
   document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => ficha(tr.dataset.t));
+  const n = e => ROWS.filter(r => r.estado === e).length;
+  document.querySelector('#tabs [data-t=cumple]').textContent = `✅ Cumplen (${n('cumple')})`;
+  document.querySelector('#tabs [data-t=casi]').textContent = `🟡 Casi (${n('casi')})`;
+  document.querySelector('#tabs [data-t=todas]').textContent = `Todas (${ROWS.length})`;
 }
 
+/* ---------- Ficha de empresa ---------- */
 function bars(series, isPct, umbral){
   if (!series || !series.length) return '<div class="muted">Sin datos</div>';
-  const vals = series.map(s => s.valor), max = Math.max(...vals.map(Math.abs), umbral || 0) || 1;
+  const max = Math.max(...series.map(s => Math.abs(s.valor)), umbral || 0) || 1;
   return '<div class="bars">' + series.map(s => {
     const c = s.valor < 0 ? 'neg' : (umbral != null && s.valor < umbral ? 'lo' : '');
-    const lab = isPct ? (s.valor*100).toFixed(1) + '%' : (s.valor/1e9).toFixed(1) + ' mil M';
-    return `<div class="${c}" style="height:${Math.max(2, Math.abs(s.valor)/max*100)}%" title="${s.fecha}: ${lab}"></div>`;
-  }).join('') + '</div><div class="lbl">' + series.map(s => `<span>${s.fecha.slice(2,4)}</span>`).join('') + '</div>';
+    const lab = isPct ? coma(s.valor * 100, 1) + '%' : (Math.abs(s.valor) >= 1e4 ? compacto(s.valor) : coma(s.valor, 2));
+    return `<div class="${c}" style="height:${Math.max(2, Math.abs(s.valor) / max * 100)}%" title="${s.fecha}: ${lab}"></div>`;
+  }).join('') + '</div><div class="lbl">' + series.map(s => `<span>${s.fecha.slice(2, 4)}</span>`).join('') + '</div>';
 }
-
-function ficha(t){
-  const r = D.empresas.find(x => x.ticker === t);
-  const crit = Object.entries(r.criterios).map(([k,c]) =>
-    `<tr><td class="l">${CRIT[k]}</td><td class="${cls(c)}">${k==='peg'?num(c.valor):k==='deuda'?deudaTxt(r):pct(c.valor)}</td><td>${c.cumple===true?'✅':c.cumple===false?'❌':'N/D'}</td></tr>`).join('');
+async function ficha(t){
+  const r = ROWS.find(x => x.ticker === t);
+  const est = {cumple: 'Cumple', casi: 'Casi cumple', no: 'No cumple'}[r.estado];
+  const umb = c => c.op === 'rango' ? `${FMT[c.fmt](c.valor[0])} – ${FMT[c.fmt](c.valor[1])}` : `${c.op === 'min' ? '≥' : '≤'} ${(FMT[c.fmt] || FMT.num)(c.valor)}`;
+  const crit = CR.map(c => `<tr><td class="l">${c.nombre}${c.variantes ? ` <span class="muted">(${c.variante})</span>` : ''}</td><td>${celda(c, r)}</td><td class="muted">${umb(c)}</td><td>${{si: '✅', casi: '🟡', no: '❌', nd: 'N/D'}[r.res[c.id]]}</td></tr>`).join('');
+  const usadas = new Set(CR.map(metricaDe));
+  const otros = Object.entries(OTROS).filter(([k]) => !usadas.has(k) && r.m[k] != null).map(([k, [n, f]]) => `${n}: <b>${fmt(r.m[k], f)}</b>`).join(' · ');
   $('#mbox').innerHTML = `<button class="x" onclick="$('#modal').style.display='none'">×</button>
-    <h2 style="margin:0">${r.nombre} <span class="muted">${r.ticker}</span></h2>
-    <div class="muted">${r.sector} · ${r.industria} · ${r.indices.join(' + ')} · <span class="pill p-${r.estado}">${r.estado==='cumple'?'Cumple':r.estado==='casi'?'Casi cumple':'No cumple'}</span></div>
+    <h2 style="margin:0">${escH(r.nombre || r.ticker)} <span class="muted">${r.ticker}</span></h2>
+    <div class="muted">${escH(r.sector || '')} · ${escH(r.industria || '')}${r.indices ? ' · ' + r.indices.join(' + ') : r.bolsa ? ' · ' + r.bolsa : ''}
+      · <span class="pill p-${r.estado}">${est} · nota ${r.puntos}</span>${r.precio != null ? ` · ${coma(r.precio, 2)} ${r.moneda_precio || ''}` : ''}</div>
+    ${(r.avisos || []).length ? '<div style="margin-top:10px">' + r.avisos.map(a => `<div>${ICONO[a.id] || '•'} ${escH(a.texto)}</div>`).join('') + '</div>' : ''}
     <table style="margin-top:12px">${crit}</table>
-    <h3 style="font-size:14px;margin:16px 0 0">Ingresos por ejercicio (${r.moneda_estados || 'moneda N/D'})</h3>${bars(r.ingresos, false)}
-    <h3 style="font-size:14px;margin:16px 0 0">ROCE por ejercicio (en amarillo, por debajo del 18%)</h3>${bars(r.roce, true, D.umbrales.roce_medio_min)}
-    <div class="muted" style="margin-top:12px">
-      PER forward: ${num(r.per_forward,1)} · Crec. BPA esperado 5a: ${pct(r.crec_bpa_5a)} · Fuente PEG: ${r.peg_fuente || 'N/D'}<br>
-      Deuda total: ${r.deuda_total==null?'N/D':bn(r.deuda_total)} · Caja: ${r.caja_total==null?'N/D':bn(r.caja_total)} · EBITDA TTM: ${r.ebitda_ttm==null?'N/D':bn(r.ebitda_ttm)} (${r.moneda_financiera||''})<br>
-      Último ejercicio en SEC: ${r.ultimo_ejercicio || 'N/D'} · Años de ROCE con datos: ${r.anios_roce}
-      ${r.nota && r.nota.length ? '<br>Notas: ' + r.nota.join(' · ') : ''}
-    </div>`;
+    <div id="fSeries" class="muted" style="margin-top:12px">Cargando históricos…</div>
+    <div class="muted" style="margin-top:12px;font-size:13px">${otros}${r.m.ultimo_ejercicio || r.ultimo_ejercicio ? '<br>Último ejercicio en SEC: ' + (r.m.ultimo_ejercicio || r.ultimo_ejercicio) : ''}
+      ${r.nota && r.nota.length ? '<br>Notas: ' + r.nota.map(escH).join(' · ') : ''}</div>`;
   $('#modal').style.display = 'flex';
+  try {
+    if (!SERIES) SERIES = await fetch(`data/${EID}/series.json`, {credentials: 'same-origin'}).then(x => x.json());
+    const s = SERIES[t] || {}, roicC = CR.find(c => c.id === 'roic' || c.id === 'roce');
+    $('#fSeries').outerHTML = `<h3 style="font-size:14px;margin:16px 0 0">Ventas por ejercicio</h3>${bars(s.ingresos, false)}` +
+      (s.bpa ? `<h3 style="font-size:14px;margin:16px 0 0">BPA por ejercicio (ajustado por splits)</h3>${bars(s.bpa, false)}` : '') +
+      `<h3 style="font-size:14px;margin:16px 0 0">${EID === 'grandes' ? 'ROCE' : 'ROIC'} por ejercicio (en amarillo, por debajo del umbral)</h3>${bars(s.roic, true, roicC ? roicC.valor : null)}`;
+  } catch (e) { const el = $('#fSeries'); if (el) el.textContent = 'No se pudieron cargar los históricos.'; }
 }
 
-function init(){
-  const s = D.resumen;
-  const hora = D.generado ? new Date(D.generado).toLocaleString('es-ES', {dateStyle:'medium', timeStyle:'short'}) : D.fecha;
-  $('#sub').textContent = `Actualizado: ${hora} · Estados financieros: ${D.fuentes.estados_financieros} · Mercado: ${D.fuentes.mercado}`;
+/* ---------- Cabecera, KPIs, cambios, histórico, metodología ---------- */
+function pintarCabecera(){
+  const hora = D.generado ? new Date(D.generado).toLocaleString('es-ES', {dateStyle: 'medium', timeStyle: 'short'}) : D.fecha;
+  $('#titulo').textContent = 'Screener · ' + D.estrategia.nombre;
+  $('#sub').textContent = `Actualizado: ${hora} · ${D.fuentes.estados_financieros} · ${D.fuentes.mercado}`;
+  $('#stratDesc').textContent = D.estrategia.descripcion;
   $('#tipo').innerHTML = D.tipo === 'manual'
-    ? `<span class="tag">Búsqueda manual</span> Los cambios se comparan con la última búsqueda programada${D.comparado_con ? ' (' + D.comparado_con + ')' : ''}. La del lunes se lanzará igualmente.`
+    ? `<span class="tag">Búsqueda manual</span> Los cambios se comparan con la última búsqueda programada${D.comparado_con ? ' (' + D.comparado_con + ')' : ''}.`
     : `Búsqueda programada del lunes${D.comparado_con ? ' · cambios respecto al ' + D.comparado_con : ''}.`;
-  $('#chgTitle').textContent = D.tipo === 'manual' ? 'Cambios desde el último lunes' : 'Cambios de esta semana';
-  $('#kpis').innerHTML = [
-    [s.analizadas, 'Analizadas'], [s.cumple.length, '✅ Cumplen'], [s.casi.length, '🟡 Casi cumplen'],
-    [s.historial_insuficiente, 'Historial < 10 años'], [s.excluidas, 'Excluidas (financieras)']
-  ].map(([v,t]) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join('');
-  const c = D.cambios, list = a => a.length ? a.join(', ') : '<span class="muted">Ninguna</span>';
-  $('#cambios').innerHTML = `
-    <div><b>Altas en ✅</b><br>${list(c.altas)}</div>
-    <div><b>Bajas de ✅</b><br>${c.bajas.length ? c.bajas.map(b => `${b.ticker} <span class="muted">(${b.falla.map(k => CRIT[k]||k).join(', ')})</span>`).join('<br>') : '<span class="muted">Ninguna</span>'}</div>
-    <div><b>Cambios en los índices</b><br>Entran: ${list(c.entran_indice)}<br>Salen: ${list(c.salen_indice)}</div>`;
+}
+function pintarKpis(){
+  const s = D.resumen, n = e => ROWS.filter(r => r.estado === e).length;
+  const k = EID === 'compounders'
+    ? [[s.universo, 'Empresas NYSE + Nasdaq'], [s.prefiltro, 'Pasan el filtro amplio'], [ROWS.length, 'Analizadas a fondo'], [n('cumple'), '✅ Cumplen'], [n('casi'), '🟡 Casi cumplen']]
+    : [[ROWS.length, 'Analizadas'], [n('cumple'), '✅ Cumplen'], [n('casi'), '🟡 Casi cumplen'], [s.historial_insuficiente, 'Historial < 10 años'], [s.excluidas, 'Excluidas (financieras)']];
+  $('#kpis').innerHTML = k.map(([v, t]) => `<div class="kpi"><b>${v ?? '–'}</b><span>${t}</span></div>`).join('');
+}
+function pintarCambios(){
+  const c = D.cambios, list = a => a && a.length ? a.join(', ') : '<span class="muted">Ninguna</span>';
+  $('#chgTitle').innerHTML = (D.tipo === 'manual' ? 'Cambios desde el último lunes' : 'Cambios de esta semana') + ' <span class="muted" style="font-size:12px;font-weight:400">(con los criterios por defecto)</span>';
+  $('#cambios').innerHTML = `<div><b>Entran en ✅</b><br>${list(c.altas)}</div>
+    <div><b>Salen de ✅</b><br>${c.bajas && c.bajas.length ? c.bajas.map(b => b.ticker).join(', ') : '<span class="muted">Ninguna</span>'}</div>` +
+    (c.entran_indice ? `<div><b>Cambios en los índices</b><br>Entran: ${list(c.entran_indice)}<br>Salen: ${list(c.salen_indice)}</div>` : '');
+}
+function renderHist(){
+  if (!H.length) { $('#hist').innerHTML = '<div class="muted">Aún no hay semanas guardadas.</div>'; return; }
+  const prog = H.filter(h => (h.tipo || 'programada') === 'programada');
+  const last = (prog.length ? prog : H).slice(-26), max = Math.max(1, ...last.map(h => h.n_cumple));
+  $('#hist').innerHTML = '<div class="chart">' + last.map(h =>
+    `<div title="${h.fecha}: ${h.cumple.join(', ') || 'ninguna'}"><span style="color:var(--ink)">${h.n_cumple}</span><i style="height:${h.n_cumple / max * 80}px"></i>${h.fecha.slice(5)}</div>`).join('') + '</div>' +
+    '<div class="muted" style="margin-top:8px">' + H.slice().reverse().slice(0, 8).map(h =>
+      `<b>${h.fecha}</b>${h.tipo === 'manual' ? '<span class="tag">manual ' + (h.hora_utc || '') + ' UTC</span>' : ''}: ${h.cumple.join(', ') || 'ninguna'}${h.altas && h.altas.length ? ' · entran ' + h.altas.join(', ') : ''}${h.bajas && h.bajas.length ? ' · salen ' + h.bajas.join(', ') : ''}`).join('<br>') + '</div>';
+}
+function pintarMetodo(){
+  const lin = D.criterios.map(c => `<b>${c.nombre}</b> ${c.op === 'rango' ? 'entre ' + FMT[c.fmt](c.valor[0]) + ' y ' + FMT[c.fmt](c.valor[1]) : (c.op === 'min' ? '≥ ' : '≤ ') + (FMT[c.fmt] || FMT.num)(c.valor)}${c.variantes ? ' (' + c.variante + ')' : ''}`).join(' · ');
+  const extra = EID === 'compounders' ? `
+    <b>Universo:</b> todas las empresas de NYSE y Nasdaq con cuentas en la SEC (una clase de acción por empresa). Se excluyen bancos, aseguradoras y gestoras.<br>
+    <b>Filtro amplio previo:</b> crecimiento de ventas ≥ ${FMT.pct(D.prefiltro.cagr_ventas_min)}, como mucho ${D.prefiltro.anios_perdidas_max} años en pérdidas y ROIC medio 10a ≥ ${FMT.pct(D.prefiltro.roic_10a_min)}. Por debajo de eso no se pueden bajar los ajustes.<br>
+    <b>ROIC</b> = EBIT × (1 − impuestos) ÷ (activo − pasivo corriente − caja). <b>Márgenes</b>: media de los 3 últimos ejercicios. <b>FCF</b> = flujo operativo − inversión en activos, suma de 5 años ÷ beneficio de 5 años.<br>
+    <b>BPA</b> ajustado por splits con el historial de Yahoo. <b>PEG histórico</b> = PER ÷ crecimiento anual del BPA en 5 años. <b>PEG analistas</b> = el que publica Yahoo (menos fiable).<br>
+    <b>Avisos:</b> 💎 PEG ≤ 1 · 🛒 crece en parte comprando empresas (aproximación a «ventas orgánicas») · ⚠️ diluye a los accionistas · 🔁 recompra acciones.<br>
+    <b>No automatizable:</b> recurrencia de ingresos y calidad de la asignación de capital (se aproximan con los avisos y el ROIC).` : `
+    <b>Universo:</b> S&P 100 + Nasdaq-100 sin duplicados ni financieras. PEG de Yahoo; ROCE = EBIT ÷ (activo − pasivo corriente), media de 10 ejercicios (SEC).`;
+  $('#metodo').innerHTML = `<b>Criterios por defecto:</b> ${lin}<br>${extra}<br>
+    <b>Nota:</b> % de criterios que cumple. <b>Casi cumple:</b> falla solo uno y por menos de un 10%. N/D = dato no disponible (no cumple).<br>
+    Es un filtro para encontrar candidatas, no una recomendación de inversión.`;
+  $('#excl').innerHTML = (D.excluidas || []).map(e => `${e.ticker} (${escH(e.nombre || '')})`).join(' · ') || 'Ninguna';
+}
+
+/* ---------- Estrategias ---------- */
+async function cargarEstrategia(eid){
+  EID = eid; SERIES = null; tab = 'cumple'; sortK = 'puntos'; sortDir = -1;
+  try { localStorage.setItem('estrategia', eid); } catch (e) {}
+  document.querySelectorAll('#strats button').forEach(b => b.classList.toggle('on', b.dataset.e === eid));
+  $('#sub').textContent = 'Cargando…';
+  const [d, h] = await Promise.all([
+    fetch(`data/${eid}/latest.json`, {cache: 'no-store', credentials: 'same-origin'}).then(r => { if (r.status === 401) throw 401; if (!r.ok) throw 0; return r.json(); }),
+    fetch(`data/${eid}/history.json`, {cache: 'no-store', credentials: 'same-origin'}).then(r => r.ok ? r.json() : []).catch(() => [])
+  ]);
+  D = d; H = h; cargarCriterios(); evaluarTodo();
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'cumple'));
   const secs = [...new Set(D.empresas.map(r => r.sector))].sort();
-  $('#fSec').innerHTML += secs.map(x => `<option>${x}</option>`).join('');
-  $('#excl').innerHTML = D.excluidas.map(e => `${e.ticker} (${e.nombre})`).join(' · ') || 'Ninguna';
-  const u = D.umbrales;
-  $('#metodo').innerHTML = `
-    <b>Universo:</b> S&P 100 + Nasdaq-100 (${D.fuentes.universo.sp100} / ${D.fuentes.universo.nasdaq100}), sin duplicados. Se excluyen bancos, aseguradoras y gestoras; Visa, Mastercard y PayPal sí se analizan.<br>
-    <b>PEG ≤ ${u.peg_max}:</b> PER forward ÷ crecimiento anual esperado del BPA a 5 años (consenso en Yahoo). Crecimiento ≤ 0 → no cumple.<br>
-    <b>CAGR ingresos ≥ ${u.cagr_ingresos_min*100}%:</b> (ingresos último ejercicio ÷ ingresos de hace ${u.anios} ejercicios)^(1/${u.anios}) − 1, con datos de la SEC.<br>
-    <b>Deuda neta / EBITDA &lt; ${u.deuda_neta_ebitda_max}x:</b> (deuda total − caja e inversiones a corto) ÷ EBITDA TTM, de Yahoo. La deuda total de Yahoo incluye arrendamientos, así que es un criterio algo más exigente. Caja neta → cumple.<br>
-    <b>ROCE medio ≥ ${u.roce_medio_min*100}%:</b> media de EBIT ÷ (activo total − pasivo corriente) de los últimos ${u.anios} ejercicios (SEC). Si faltan años → N/D.<br>
-    <b>Casi cumple:</b> cumple 3 y el cuarto falla por menos de un ${u.margen_casi_cumple*100}% del umbral.<br>
-    N/D = dato no disponible → no cumple. Es un filtro, no una recomendación de inversión.`;
+  $('#fSec').innerHTML = '<option value="">Todos los sectores</option>' + secs.map(x => `<option>${escH(x)}</option>`).join('');
+  $('#fIdx').hidden = !D.empresas.some(r => r.indices); $('#fIdx').value = '';
+  pintarCabecera(); pintarCambios(); renderHist(); pintarMetodo(); aplicarAjustes();
+}
+function initUI(){
+  $('#strats').innerHTML = ESTS.map(e => `<button data-e="${e.id}">${escH(e.nombre)}</button>`).join('');
+  document.querySelectorAll('#strats button').forEach(b => b.onclick = () => cargarEstrategia(b.dataset.e).catch(errorDatos));
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('on')); b.classList.add('on'); tab = b.dataset.t; render(); });
-  $('#fIdx').onchange = render; $('#fSec').onchange = render;
+  $('#fIdx').onchange = render; $('#fSec').onchange = render; $('#resetCrit').onclick = restablecer;
   $('#modal').onclick = e => { if (e.target.id === 'modal') e.target.style.display = 'none'; };
-  render(); renderHist();
+}
+function errorDatos(e){
+  if (e === 401) return mostrarLogin();
+  $('#sub').textContent = 'Todavía no hay datos de esta estrategia. Pulsa «Buscar ahora» para lanzar la primera búsqueda.';
 }
 
 /* ---------- Búsqueda manual desde la app (sin pasar por GitHub) ---------- */
@@ -322,7 +475,7 @@ function seguir(u){
     // Terminada: esperar a que la web publique los datos nuevos
     runMsg('✅ Búsqueda terminada. Publicando los datos nuevos…', true);
     try {
-      const nd = await fetch('data/latest.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.json());
+      const nd = await fetch(`data/${EID}/latest.json?t=` + Date.now(), {cache:'no-store'}).then(r => r.json());
       if (nd.generado !== RUN.generadoAntes) {
         clearInterval(RUN.timer); $('#runBtn').disabled = false;
         runMsg(`✅ Datos actualizados. <button class="lnk" onclick="location.reload()">Ver resultados</button>`);
@@ -349,16 +502,6 @@ window.addEventListener('appinstalled', () => { $('#installBox').hidden = true; 
     installMsg('📲 Para instalarla en el iPhone: pulsa <b>Compartir</b> <span style="font-size:16px">⎋</span> y luego <b>«Añadir a pantalla de inicio»</b>.');
 })();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-
-function renderHist(){
-  if (!H.length) { $('#hist').innerHTML = '<div class="muted">Aún no hay semanas guardadas.</div>'; return; }
-  const prog = H.filter(h => (h.tipo || 'programada') === 'programada');
-  const last = (prog.length ? prog : H).slice(-26), max = Math.max(1, ...last.map(h => h.n_cumple));
-  $('#hist').innerHTML = '<div class="chart">' + last.map(h =>
-    `<div title="${h.fecha}: ${h.cumple.join(', ') || 'ninguna'}"><span style="color:var(--ink)">${h.n_cumple}</span><i style="height:${h.n_cumple/max*80}px"></i>${h.fecha.slice(5)}</div>`).join('') + '</div>' +
-    '<div class="muted" style="margin-top:8px">' + H.slice().reverse().slice(0,8).map(h =>
-      `<b>${h.fecha}</b>${h.tipo === 'manual' ? '<span class="tag">manual ' + (h.hora_utc || '') + ' UTC</span>' : ''}: ${h.cumple.join(', ') || 'ninguna'}${h.altas.length ? ' · entran ' + h.altas.join(', ') : ''}${h.bajas.length ? ' · salen ' + h.bajas.join(', ') : ''}`).join('<br>') + '</div>';
-}
 
 /* ---------- Registro / inicio de sesión ---------- */
 let YO = null;
@@ -454,15 +597,11 @@ async function arrancar(){
     cargarUsuarios();
   }
   try {
-    const [d, h] = await Promise.all([
-      fetch('data/latest.json', {cache:'no-store', credentials:'same-origin'}).then(r => { if (r.status === 401) throw 401; if (!r.ok) throw 0; return r.json(); }),
-      fetch('data/history.json', {cache:'no-store', credentials:'same-origin'}).then(r => r.ok ? r.json() : []).catch(() => [])
-    ]);
-    D = d; H = h; init();
-  } catch (e) {
-    if (e === 401) return mostrarLogin();
-    $('#sub').textContent = 'Todavía no hay datos. Pulsa «Buscar ahora» para lanzar la primera búsqueda.';
-  }
+    ESTS = await fetch('data/estrategias.json', {cache:'no-store', credentials:'same-origin'}).then(r => { if (r.status === 401) throw 401; if (!r.ok) throw 0; return r.json(); });
+    initUI();
+    let pref = null; try { pref = localStorage.getItem('estrategia'); } catch (e) {}
+    await cargarEstrategia(ESTS.some(e => e.id === pref) ? pref : ESTS[0].id);
+  } catch (e) { errorDatos(e); }
   initRun();
 }
 
@@ -473,9 +612,10 @@ async function arrancar(){
   } catch (e) {
     // Sin conexión: si el móvil tiene datos guardados, se muestran en modo lectura
     try {
-      const d = await caches.match('data/latest.json', {ignoreSearch: true}).then(r => r.json());
-      D = d; H = []; $('#login').hidden = true; $('#app').hidden = false; init();
-      $('#sub').textContent += ' · sin conexión'; return;
+      let eid = 'grandes'; try { eid = localStorage.getItem('estrategia') || eid; } catch (_) {}
+      D = await caches.match(`data/${eid}/latest.json`, {ignoreSearch: true}).then(r => r.json()); H = []; EID = eid;
+      $('#login').hidden = true; $('#app').hidden = false; initUI(); cargarCriterios(); evaluarTodo();
+      pintarCabecera(); pintarCambios(); pintarMetodo(); aplicarAjustes(); $('#sub').textContent += ' · sin conexión'; return;
     } catch (_) {}
   }
   mostrarLogin();
