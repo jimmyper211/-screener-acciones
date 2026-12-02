@@ -64,5 +64,26 @@
   ],
   "altas": [],
   "bajas": []
+ },
+ {
+  "fecha": "2026-12-02",
+  "hora_utc": "18:24",
+  "tipo": "manual",
+  "n_cumple": 5,
+  "n_casi": 3,
+  "cumple": [
+   "NVDA",
+   "BKNG",
+   "GOOGL",
+   "INTU",
+   "ANET"
+  ],
+  "casi": [
+   "MU",
+   "LLY",
+   "FTNT"
+  ],
+  "altas": [],
+  "bajas": []
  }
 ]
