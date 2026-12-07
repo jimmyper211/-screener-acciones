@@ -107,5 +107,27 @@
   "bajas": [
    "ANET"
   ]
+ },
+ {
+  "fecha": "2026-12-07",
+  "hora_utc": "18:18",
+  "tipo": "programada",
+  "n_cumple": 4,
+  "n_casi": 3,
+  "cumple": [
+   "NVDA",
+   "BKNG",
+   "GOOGL",
+   "INTU"
+  ],
+  "casi": [
+   "MU",
+   "LLY",
+   "ANET"
+  ],
+  "altas": [],
+  "bajas": [
+   "ANET"
+  ]
  }
 ]
