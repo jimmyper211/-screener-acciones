@@ -85,5 +85,27 @@
   ],
   "altas": [],
   "bajas": []
+ },
+ {
+  "fecha": "2026-12-07",
+  "hora_utc": "16:56",
+  "tipo": "manual",
+  "n_cumple": 4,
+  "n_casi": 3,
+  "cumple": [
+   "NVDA",
+   "BKNG",
+   "GOOGL",
+   "INTU"
+  ],
+  "casi": [
+   "MU",
+   "LLY",
+   "ANET"
+  ],
+  "altas": [],
+  "bajas": [
+   "ANET"
+  ]
  }
 ]
