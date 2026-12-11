@@ -60,6 +60,7 @@
   .mid{color:var(--mid);font-weight:600}
   .porque{font-size:12px;white-space:normal;display:inline-block;max-width:340px;line-height:1.3}
   .porque.p-cumple{color:var(--ok)}.porque.p-casi{color:var(--mid)}.porque.p-no{color:var(--mute)}
+  .presets .on{background:var(--ok);color:#fff}
   .presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
   .ctx{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
   .ctxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -149,6 +150,7 @@
     <summary>⚙️ Ajustar criterios <span id="ajNote"></span></summary>
     <div class="muted" style="margin:8px 0">Los cambios solo afectan a tu vista y se guardan en este dispositivo. Los «cambios de la semana» y el histórico usan siempre los criterios por defecto.</div>
     <div id="presets" class="presets"></div>
+    <div id="horiz" class="presets"></div>
     <div id="crits"></div>
     <button class="ubtn" id="resetCrit" hidden style="margin-top:10px">↺ Volver a los criterios por defecto</button>
   </details>
@@ -204,8 +206,10 @@ const OTROS = {   // datos extra que se enseñan en la ficha si existen
   per_ajustado: ['PER ajustado', 'num'], per_normalizado: ['PER normalizado', 'num'], peg_fwd1: ['PEG previsto (próximo año)', 'num'],
   cagr_nopat_ps_5a: ['Crec. beneficio operativo/acción 5a', 'pct'], fcf_ni_5a: ['FCF / Beneficio real (5a)', 'pct'],
   fcf_mant_ni_5a: ['FCF de mantenimiento / Beneficio (5a)', 'pct'], anios_roic_sobre_15: ['Años con ROIC ≥ 15% (de 10)', 'anios'],
+  cagr_ventas_12a: ['CAGR ventas 12a', 'pct'], cagr_bpa_12a: ['CAGR BPA 12a', 'pct'], roic_12a: ['ROIC medio 12a', 'pct'],
+  anios_perdidas_12a: ['Años en pérdidas (12a)', 'anios'], perdidas_roic_resto: ['ROIC medio en los años sin pérdida (12a)', 'pct'],
 };
-const ICONO = {peg_oro: '💎', adquisiciones: '🛒', diluye: '⚠️', recompra: '🔁', inflado: '🔍', lastrado: '📉', inversion: '🏗️', revisar: '❗'};
+const ICONO = {peg_oro: '💎', adquisiciones: '🛒', diluye: '⚠️', recompra: '🔁', inflado: '🔍', lastrado: '📉', inversion: '🏗️', revisar: '❗', perdida_puntual: '🦠'};
 
 let ESTS = [], EID = null, D = null, H = [], SERIES = null, CR = [], ROWS = [];
 let tab = 'cumple', sortK = 'puntos', sortDir = -1;
@@ -281,12 +285,24 @@ function aplicarAjustes(){
   const n = guardarCriterios();
   $('#ajNote').innerHTML = n ? `<span class="tag">${n} ajuste${n > 1 ? 's' : ''} tuyo${n > 1 ? 's' : ''}</span>` : '<span class="muted">(por defecto)</span>';
   $('#resetCrit').hidden = !n;
-  evaluarTodo(); pintarAjustes(); pintarKpis(); render();
+  evaluarTodo(); pintarAjustes(); pintarHorizonte(); pintarKpis(); render();
 }
 function pintarPresets(){
   const ps = D.presets || [];
   $('#presets').innerHTML = ps.length ? '<span class="muted">Filtros listos:</span> ' + ps.map(p => `<button class="ubtn" data-p="${p.id}" title="${escH(p.descripcion)}">${escH(p.nombre)}</button>`).join(' ') : '';
   document.querySelectorAll('#presets button').forEach(b => b.onclick = () => aplicarPreset(b.dataset.p));
+}
+function pintarHorizonte(){
+  const hs = D.horizontes || []; if (!hs.length) { $('#horiz').innerHTML = ''; return; }
+  const usan = CR.filter(c => c.variantes && hs.some(n => `${n} años` in c.variantes));
+  const act = new Set(usan.map(c => (c.variante.match(/^(\d+) años$/) || [])[1]));
+  const uno = act.size === 1 ? [...act][0] : null;
+  $('#horiz').innerHTML = '<span class="muted">Años de historia:</span> ' + hs.map(n => `<button class="ubtn${String(n) === uno ? ' on' : ''}" data-h="${n}">${n}</button>`).join(' ') +
+    (uno ? '' : ' <span class="muted">(mezclados)</span>');
+  document.querySelectorAll('#horiz button').forEach(b => b.onclick = () => {
+    CR.forEach(c => { if (c.variantes && `${b.dataset.h} años` in c.variantes) c.variante = `${b.dataset.h} años`; });
+    aplicarAjustes();
+  });
 }
 function aplicarPreset(pid){
   const pr = (D.presets || []).find(p => p.id === pid); if (!pr) return;
@@ -377,7 +393,7 @@ async function ficha(t){
 
 function contexto(r){
   const m = r.m, f = (v, t) => v == null ? '<span class="nd">sin dato</span>' : (FMT[t] || FMT.num)(v);
-  if (m.per_ajustado == null && m.per == null && m.capex_ratio == null) return '';
+  if (m.per_ajustado == null && m.per == null && m.capex_ratio == null && m.peg_fwd1 == null) return '';
   const pc = m.per, pa = m.per_ajustado, pn = m.per_normalizado;
   let lectura = '';
   if (pc && pa && pc / pa > 1.25) lectura = 'El PER contable es más alto que el ajustado: el negocio gana más de lo que dice el beneficio contable (hay gastos o pérdidas fuera del negocio).';
@@ -387,6 +403,7 @@ function contexto(r){
   return `<div class="ctx"><b>Contexto del beneficio</b>
     <div class="ctxg"><div><span class="muted">PER contable</span><b>${f(pc)}</b></div><div><span class="muted">PER ajustado</span><b>${f(pa)}</b></div><div><span class="muted">PER normalizado</span><b>${f(pn)}</b></div>
     <div><span class="muted">No operativo / BAI</span><b>${f(m.no_operativo_pct, 'pct')}</b></div><div><span class="muted">Capex / ventas</span><b>${f(m.capex_ventas, 'pct')}</b> <span class="muted">media 5a ${f(m.capex_ventas_media5, 'pct')}</span></div>
+    <div><span class="muted">PEG previsto</span><b>${f(m.peg_fwd1)}</b> <span class="muted">ajustado ${f(m.peg_ajustado)} · histórico ${f(m.peg_hist)}</span></div>
     <div><span class="muted">FCF / beneficio</span><b>${f(m.fcf_ni_5a, 'pct')}</b> <span class="muted">mantenimiento ${f(m.fcf_mant_ni_5a, 'pct')}</span></div></div>
     ${lectura ? `<div style="margin-top:6px">${lectura}</div>` : ''}</div>`;
 }
@@ -434,7 +451,8 @@ function pintarMetodo(){
     <b>PER ajustado</b> = capitalización ÷ beneficio operativo después de impuestos (sin plusvalías ni partidas fuera del negocio). <b>PER normalizado</b> = capitalización ÷ (ventas × margen operativo medio de 10 años, después de impuestos). <b>PER contable</b> = el de Yahoo.<br>
     <b>PEG ajustado</b> (por defecto) = PER ajustado ÷ crecimiento anual del beneficio operativo por acción en 5 años. <b>PEG histórico</b> = PER contable ÷ crecimiento del BPA en 5 años. <b>PEG previsto</b> = PER previsto ÷ crecimiento previsto del BPA el próximo año (analistas). Pasado con pasado y futuro con futuro.<br>
     <b>FCF ajustado</b>: si la empresa está en fase de inversión fuerte (capex ≥ 1,5 veces su media de 5 años), se usa el mejor entre el FCF real y el de mantenimiento (flujo operativo − amortizaciones).<br>
-    <b>Avisos:</b> 💎 PEG ajustado ≤ 1 · 🔍 beneficio inflado por partidas no operativas (> 15%) · 📉 beneficio lastrado por ellas · 🏗️ fase de inversión fuerte · ❗ dato a revisar (valores extremos o PER contable y ajustado muy distintos) · 🛒 crece en parte comprando empresas · ⚠️ diluye · 🔁 recompra.<br>
+    <b>Años de historia:</b> el selector (5 · 7 · 10 · 12 · 15) cambia a la vez el plazo de ventas, BPA, ROIC y años en pérdidas; también se puede cambiar criterio por criterio. Por defecto, 12 años. Las empresas con menos historia salen «sin dato» en esos criterios.<br>
+    <b>Avisos:</b> 💎 PEG ajustado ≤ 1 · 🔍 beneficio inflado por partidas no operativas (> 15%) · 📉 beneficio lastrado por ellas · 🏗️ fase de inversión fuerte · 🦠 pérdida puntual (con el ROIC medio del resto de años) · ❗ dato a revisar (valores extremos o PER contable y ajustado muy distintos) · 🛒 crece en parte comprando empresas · ⚠️ diluye · 🔁 recompra.<br>
     <b>No automatizable:</b> recurrencia de ingresos y calidad de la asignación de capital (se aproximan con los avisos y el ROIC).` : `
     <b>Universo:</b> S&P 100 + Nasdaq-100 sin duplicados ni financieras. PEG de Yahoo; ROCE = EBIT ÷ (activo − pasivo corriente), media de 10 ejercicios (SEC).`;
   $('#metodo').innerHTML = `<b>Criterios por defecto:</b> ${lin}<br>${extra}<br>

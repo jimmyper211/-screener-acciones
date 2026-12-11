@@ -104,7 +104,7 @@
             "acciones": "volumen_acc",
             "dólares": "volumen_usd"
           },
-          "variante": "acciones",
+          "variante": "dólares",
           "op": "min",
           "valor": 1000000,
           "rango": [
@@ -119,10 +119,13 @@
           "grupo": "Crecimiento",
           "nombre": "CAGR ventas",
           "variantes": {
+            "5 años": "cagr_ventas_5a",
+            "7 años": "cagr_ventas_7a",
             "10 años": "cagr_ventas_10a",
+            "12 años": "cagr_ventas_12a",
             "15 años": "cagr_ventas_15a"
           },
-          "variante": "10 años",
+          "variante": "12 años",
           "op": "min",
           "valor": 0.1,
           "rango": [
@@ -137,10 +140,13 @@
           "grupo": "Crecimiento",
           "nombre": "CAGR BPA",
           "variantes": {
+            "5 años": "cagr_bpa_5a",
+            "7 años": "cagr_bpa_7a",
             "10 años": "cagr_bpa_10a",
+            "12 años": "cagr_bpa_12a",
             "15 años": "cagr_bpa_15a"
           },
-          "variante": "10 años",
+          "variante": "12 años",
           "op": "min",
           "valor": 0.12,
           "rango": [
@@ -153,16 +159,23 @@
         {
           "id": "perdidas",
           "grupo": "Crecimiento",
-          "nombre": "Años en pérdidas (últimos 10)",
-          "metrica": "anios_perdidas_10a",
+          "nombre": "Años en pérdidas",
           "op": "max",
-          "valor": 0,
+          "valor": 2,
           "rango": [
             0,
-            3
+            5
           ],
           "paso": 1,
-          "fmt": "anios"
+          "fmt": "anios",
+          "variantes": {
+            "5 años": "anios_perdidas_5a",
+            "7 años": "anios_perdidas_7a",
+            "10 años": "anios_perdidas_10a",
+            "12 años": "anios_perdidas_12a",
+            "15 años": "anios_perdidas_15a"
+          },
+          "variante": "12 años"
         },
         {
           "id": "roic",
@@ -171,9 +184,11 @@
           "variantes": {
             "5 años": "roic_5a",
             "7 años": "roic_7a",
-            "10 años": "roic_10a"
+            "10 años": "roic_10a",
+            "12 años": "roic_12a",
+            "15 años": "roic_15a"
           },
-          "variante": "10 años",
+          "variante": "12 años",
           "op": "min",
           "valor": 0.18,
           "rango": [
@@ -267,7 +282,7 @@
             "histórico (BPA 5a)": "peg_hist",
             "previsto (próximo año)": "peg_fwd1"
           },
-          "variante": "ajustado (beneficio operativo)",
+          "variante": "previsto (próximo año)",
           "op": "max",
           "valor": 1.5,
           "rango": [
@@ -421,7 +436,15 @@
             }
           }
         }
-      ]
+      ],
+      "horizontes": [
+        5,
+        7,
+        10,
+        12,
+        15
+      ],
+      "horizonte": 12
     }
   ]
 }

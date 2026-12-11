@@ -141,11 +141,14 @@ def metricas_sec(facts):
     at = lambda s, k: _cerca(s, fechas[k])
 
     m = {"ultimo_ejercicio": last.isoformat(), "moneda_estados": unit}
-    for n in (10, 15):
+    HORIZ = (5, 7, 10, 12, 15)
+    for n in HORIZ:
         m[f"cagr_ventas_{n}a"] = _cagr(at(rev, 0), at(rev, n), n)
 
-    nis = [at(ni, k) for k in range(10)]
-    m["anios_perdidas_10a"] = sum(v < 0 for v in nis) if all(v is not None for v in nis) else None
+    nis = [at(ni, k) for k in range(15)]
+    for n in HORIZ:
+        v = nis[:n]
+        m[f"anios_perdidas_{n}a"] = sum(x < 0 for x in v) if all(x is not None for x in v) else None
 
     # EBIT de cada año (con respaldo: beneficio antes de impuestos + gastos financieros)
     def ebit_k(k):
@@ -156,22 +159,31 @@ def metricas_sec(facts):
         return e
 
     roics, nopats = [], []
-    for k in range(11):
+    for k in range(16):
         e = ebit_k(k)
         t = _tasa(at(ebt, k), at(tax, k))
         nopats.append(None if e is None else e * (1 - t))
-        if k >= 10:
+        if k >= 15:
             continue
         a, c, ca = at(assets, k), at(curl, k), at(cash, k) or 0
         if e is None or a is None or c is None or a - c - ca <= 0:
             roics.append(None)
             continue
         roics.append(e * (1 - t) / (a - c - ca))
-    for n in (5, 7, 10):
+    for n in HORIZ:
         vals = roics[:n]
         m[f"roic_{n}a"] = sum(vals) / n if all(v is not None for v in vals) else None
-    m["roic_min_10a"] = min(roics) if all(v is not None for v in roics) else None
-    m["anios_roic_sobre_15"] = sum(v >= 0.15 for v in roics if v is not None) if any(v is not None for v in roics) else None
+    r10 = roics[:10]
+    m["roic_min_10a"] = min(r10) if all(v is not None for v in r10) else None
+    m["anios_roic_sobre_15"] = sum(v >= 0.15 for v in r10 if v is not None) if any(v is not None for v in r10) else None
+
+    # Pérdidas puntuales (12 años): ¿cuántos años y cómo fue el ROIC en el resto?
+    perd = [k for k in range(12) if nis[k] is not None and nis[k] < 0]
+    completo = all(nis[k] is not None for k in range(12))
+    resto = [roics[k] for k in range(12) if k not in perd and roics[k] is not None]
+    m["perdidas_n"] = len(perd) if completo else None
+    m["perdidas_anios"] = sorted(fechas[k].year for k in perd)
+    m["perdidas_roic_resto"] = sum(resto) / len(resto) if (perd and len(resto) >= 5) else None
 
     # Márgenes (media de 3 años) y margen operativo medio a 10 años (para el beneficio normalizado)
     mb, mo, mo10, tasas = [], [], [], []
@@ -238,7 +250,7 @@ def metricas_sec(facts):
 
 
 def pasa_prefiltro(m):
-    cv = max((v for v in (m.get("cagr_ventas_10a"), m.get("cagr_ventas_15a")) if v is not None), default=None)
+    cv = max((m.get(f"cagr_ventas_{n}a") for n in (10, 12, 15) if m.get(f"cagr_ventas_{n}a") is not None), default=None)
     return (cv is not None and cv >= PRE["cagr_ventas_min"]
             and m.get("anios_perdidas_10a") is not None and m["anios_perdidas_10a"] <= PRE["anios_perdidas_max"]
             and m.get("roic_10a") is not None and m["roic_10a"] >= PRE["roic_10a_min"])
@@ -326,7 +338,7 @@ def metricas_yahoo(m, crudo, y):
     splits = y.get("splits") or []
     eps = ajustar_splits(crudo.get("eps", []), splits)
     sh = ajustar_splits(crudo.get("shares", []), splits, inversa=True)
-    for n in (5, 10, 15):
+    for n in (5, 7, 10, 12, 15):
         m[f"cagr_bpa_{n}a"] = _cagr_serie(eps, n)
 
     # Beneficio operativo por acción (sin partidas no operativas) y su crecimiento a 5 años
@@ -378,6 +390,12 @@ def avisos(m, cfg=None):
         a.append({"id": "lastrado", "texto": f"Beneficio lastrado: partidas no operativas (intereses, pérdidas de inversiones) restan un {_pct(-nop)} del beneficio antes de impuestos"})
     if m.get("fase_inversion"):
         a.append({"id": "inversion", "texto": f"Fase de inversión fuerte: capex del {_pct(m['capex_ventas'])} de las ventas, {m['capex_ratio']:.1f}".replace(".", ",") + " veces su media de 5 años. El FCF está deprimido temporalmente"})
+    pn = m.get("perdidas_n")
+    if pn:
+        txt = f"Pérdida puntual: {pn} año{'s' if pn > 1 else ''} con pérdidas en 12 años ({', '.join(str(x) for x in m.get('perdidas_anios', []))})"
+        if m.get("perdidas_roic_resto") is not None:
+            txt += f". El ROIC medio del resto de años es del {_pct(m['perdidas_roic_resto'])}"
+        a.append({"id": "perdida_puntual", "texto": txt})
     # Semáforo: datos que conviene revisar antes de creérselos
     raro = []
     pa, pc = m.get("per_ajustado"), m.get("per")
@@ -391,6 +409,9 @@ def avisos(m, cfg=None):
         raro.append("ROIC > 80%")
     if pa and pc and (pc / pa > 1.5 or pc / pa < 0.67):
         raro.append(f"PER contable ({pc:.0f}) y ajustado ({pa:.0f}) muy distintos")
+    pf, pj = m.get("peg_fwd1"), m.get("peg_ajustado")
+    if pf is not None and pj is not None and pf < 1 and pj >= 2 * pf:
+        raro.append(f"PEG previsto ({pf:.2f}) muy por debajo del ajustado ({pj:.2f})".replace(".", ","))
     if raro:
         a.append({"id": "revisar", "texto": "Revisar el dato: " + ", ".join(raro)})
     peg = m.get("peg_ajustado")
@@ -471,7 +492,7 @@ def main():
         "fecha": hoy, "generado": ahora, "tipo": tipo, "comparado_con": prev["fecha"] if prev else None,
         "fuentes": {"universo": "SEC (NYSE + Nasdaq)", "estados_financieros": "SEC EDGAR (descarga masiva companyfacts)",
                     "mercado": "Yahoo Finance (yfinance)"},
-        "criterios": crit, "prefiltro": PRE, "avisos_def": EST["avisos"], "presets": EST.get("presets", []),
+        "criterios": crit, "prefiltro": PRE, "avisos_def": EST["avisos"], "presets": EST.get("presets", []), "horizontes": EST.get("horizontes", []),
         "resumen": {"universo": len(uni), "sin_datos": sin_datos, "prefiltro": len(cand), "analizadas": len(empresas),
                     "excluidas": len(excluidas), "cumple": cumple, "casi": casi},
         "cambios": cambios, "empresas": empresas, "excluidas": excluidas,
