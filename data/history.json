@@ -129,5 +129,29 @@
   "bajas": [
    "ANET"
   ]
+ },
+ {
+  "fecha": "2026-12-15",
+  "hora_utc": "00:19",
+  "tipo": "programada",
+  "n_cumple": 6,
+  "n_casi": 2,
+  "cumple": [
+   "NVDA",
+   "BKNG",
+   "GOOGL",
+   "INTU",
+   "ADBE",
+   "ANET"
+  ],
+  "casi": [
+   "MU",
+   "LLY"
+  ],
+  "altas": [
+   "ADBE",
+   "ANET"
+  ],
+  "bajas": []
  }
 ]
