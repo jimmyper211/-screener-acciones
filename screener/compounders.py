@@ -464,20 +464,19 @@ def main():
         time.sleep(0.2)
         if y["tipo"] and y["tipo"] != "EQUITY":
             continue
-        if y["sector"] == "Financial Services":
-            excluidas.append({"ticker": u["ticker"], "nombre": y["nombre"] or u["nombre"], "motivo": "Financiera"})
-            continue
         if not y["market_cap"] or not (PRE["market_cap_min"] <= y["market_cap"] <= PRE["market_cap_max"]):
             continue
+        financiera = y["sector"] == "Financial Services"
         eps_adj = metricas_yahoo(m, crudo, y)
         res, estado, puntos = evaluar(crit, m)
-        empresas.append({
+        (excluidas if financiera else empresas).append({**({"motivo": "Financiera"} if financiera else {}),
             "ticker": u["ticker"], "nombre": y["nombre"] or u["nombre"], "bolsa": u["bolsa"],
             "sector": y["sector"], "industria": y["industria"], "precio": y["precio"], "moneda_precio": y["moneda_precio"],
             "m": m, "estado": estado, "puntos": puntos, "avisos": avisos(m),
         })
         series[u["ticker"]] = {"ingresos": crudo["ingresos"], "bpa": eps_adj, "roic": crudo["roic"]}
 
+    excluidas.sort(key=lambda r: -r["puntos"])
     empresas.sort(key=lambda r: (-r["puntos"], r["m"].get("peg_hist") if r["m"].get("peg_hist") is not None else 99))
     cumple = [r["ticker"] for r in empresas if r["estado"] == "cumple"]
     casi = [r["ticker"] for r in empresas if r["estado"] == "casi"]

@@ -400,9 +400,7 @@ def main():
     for i, (tk, idx) in enumerate(sorted(uni.items()), 1):
         log(f"[{i}/{len(uni)}] {tk}")
         y = yahoo_data(tk)
-        if is_excluded_financial(tk, y["sector"]):
-            excluded.append({"ticker": tk, "nombre": y["nombre"], "indices": idx, "motivo": "Financiera"})
-            continue
+        excl_fin = is_excluded_financial(tk, y["sector"])
         try:
             facts = sec_facts(tk)
         except Exception as e:
@@ -435,6 +433,8 @@ def main():
         row["criterios"], row["estado"], row["falla"] = evaluate(row)
         hist_insuf = any("Menos de" in n for n in f["nota"]) or f["anios_roce"] < U["anios"]
         row["historial_insuficiente"] = bool(hist_insuf)
+        if excl_fin:
+            row["motivo"] = "Financiera"
         rows.append(row)
 
     # Formato común de la v2 (mismas métricas y evaluación que usa la app)
@@ -457,6 +457,10 @@ def main():
         r["criterios"], r["estado"], r["puntos"] = _evaluar(EST["criterios"], r["m"])
         series[r["ticker"]] = {"ingresos": r.pop("ingresos"), "roic": r.pop("roce")}
         r["falla"] = [k for k, v in r["criterios"].items() if v != "si"]
+    # Las financieras se analizan igual, pero van aparte: no cuentan en cumplen/casi ni en los avisos
+    excluded = [r for r in rows if r.get("motivo")]
+    rows = [r for r in rows if not r.get("motivo")]
+    excluded.sort(key=lambda r: -r["puntos"])
     (DATA / "series.json").write_text(json.dumps(series, separators=(",", ":"), default=str), encoding="utf-8")
     rows.sort(key=lambda r: (-r["puntos"], r["peg"] if r["peg"] is not None else 99))
 

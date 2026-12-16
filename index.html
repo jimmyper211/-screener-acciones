@@ -61,6 +61,7 @@
   .porque{font-size:12px;white-space:normal;display:inline-block;max-width:340px;line-height:1.3}
   .porque.p-cumple{color:var(--ok)}.porque.p-casi{color:var(--mid)}.porque.p-no{color:var(--mute)}
   .presets .on{background:var(--ok);color:#fff}
+  #tabs .tex{margin-left:auto;opacity:.8}
   .presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
   .ctx{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
   .ctxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -159,7 +160,9 @@
     <button data-t="cumple" class="on">✅ Cumplen</button>
     <button data-t="casi">🟡 Casi</button>
     <button data-t="todas">Todas</button>
+    <button data-t="excluidas" class="tex" title="Bancos, aseguradoras y gestoras: se analizan aparte">🏦 Excluidas</button>
   </div>
+  <div id="exclNota" class="muted" hidden style="margin:6px 0 10px;font-size:13px">🏦 <b>Financieras excluidas del filtro.</b> Bancos, aseguradoras, gestoras y prestamistas: sus datos se enseñan para consultarlos, pero la deuda, el ROIC/ROCE y las ventas no significan lo mismo que en una empresa normal, así que la nota es solo orientativa. No cuentan en «Cumplen», «Casi» ni en los avisos.</div>
   <div class="filters">
     <select id="fIdx"><option value="">Ambos índices</option><option>S&P 100</option><option>Nasdaq-100</option></select>
     <select id="fSec"><option value="">Todos los sectores</option></select>
@@ -168,9 +171,6 @@
 
   <div class="card"><h2>Histórico semanal (nº de empresas que cumplen)</h2><div id="hist"></div></div>
 
-  <div class="card">
-    <details><summary>Excluidas por sector financiero</summary><div id="excl" class="muted" style="margin-top:8px"></div></details>
-  </div>
   <div class="card">
     <h2>Metodología</h2>
     <div class="muted" id="metodo"></div>
@@ -236,14 +236,18 @@ function evalCrit(c, m){
   if (c.op === 'max') return v <= val ? 'si' : v <= val + Math.abs(val) * M ? 'casi' : 'no';
   const [lo, hi] = val; return lo <= v && v <= hi ? 'si' : lo * (1 - M) <= v && v <= hi * (1 + M) ? 'casi' : 'no';
 }
+let EXCL = [];
 function evaluarTodo(){
-  ROWS = D.empresas.map(e => {
+  const ev = e => {
+    if (!e.m) return {...e, m: {}, res: {}, estado: 'no', puntos: null, avisos: [], porque: 'Sin datos: excluida antes de analizarla (vuelve a buscar para verlos)'};
     const res = {}; CR.forEach(c => res[c.id] = evalCrit(c, e.m));
     const fallos = CR.filter(c => res[c.id] !== 'si');
     const estado = !fallos.length ? 'cumple' : fallos.length === 1 && ['casi', 'nd'].includes(res[fallos[0].id]) ? 'casi' : 'no';
     return {...e, res, estado, puntos: Math.round(100 * (CR.length - fallos.length) / CR.length), fallos: fallos.map(c => c.nombre),
             porque: porque(e, res, fallos)};
-  });
+  };
+  ROWS = D.empresas.map(ev);
+  EXCL = (D.excluidas || []).map(ev);
 }
 
 function umbralTxt(c){
@@ -314,7 +318,7 @@ function restablecer(){ try { localStorage.removeItem(clave()); } catch (e) {} c
 
 /* ---------- Tabla ---------- */
 function filas(){
-  let rs = ROWS.filter(r => tab === 'todas' || r.estado === tab);
+  let rs = tab === 'excluidas' ? [...EXCL] : ROWS.filter(r => tab === 'todas' || r.estado === tab);
   const fi = $('#fIdx').value, fs = $('#fSec').value;
   if (fi) rs = rs.filter(r => (r.indices || []).includes(fi));
   if (fs) rs = rs.filter(r => r.sector === fs);
@@ -341,8 +345,8 @@ function render(){
     (rs.length ? rs.slice(0, 400).map(r => `<tr class="row" data-t="${r.ticker}"><td class="l"><b>${r.ticker}</b> <span class="muted">${escH((r.nombre || '').slice(0, 28))}</span>` +
       (r.avisos || []).map(a => ` <span title="${escH(a.texto)}">${ICONO[a.id] || '•'}</span>`).join('') +
       `<br><span class="muted" style="font-size:12px">${escH(r.sector || '')}${r.indices ? ' · ' + r.indices.map(i => i === 'S&P 100' ? 'SP100' : 'NDX').join('·') : ''}</span>` +
-      `<br><span class="porque p-${r.estado}">${escH(r.porque)}</span></td>` +
-      `<td><span class="nota" style="--p:${r.puntos}%">${r.puntos}</span></td>` + CR.map(c => `<td>${celda(c, r)}</td>`).join('') + '</tr>').join('')
+      `<br><span class="porque p-${r.estado}">${r.motivo ? '🏦 ' + escH(r.motivo) + ' · ' : ''}${escH(r.porque)}</span></td>` +
+      `<td>${r.puntos == null ? '<span class="nd">–</span>' : `<span class="nota" style="--p:${r.puntos}%">${r.puntos}</span>`}</td>` + CR.map(c => `<td>${celda(c, r)}</td>`).join('') + '</tr>').join('')
       : `<tr><td colspan="${cols.length}" class="empty">${tab === 'cumple' ? 'Ninguna empresa cumple todos los criterios. Mira «Casi cumplen» o «Todas» (ordenadas por nota).' : 'Sin empresas con estos filtros.'}</td></tr>`) + '</tbody>';
   if (rs.length > 400) $('#tbl').insertAdjacentHTML('beforeend', `<tfoot><tr><td colspan="${cols.length}" class="muted">Mostrando 400 de ${rs.length}. Usa los filtros para afinar.</td></tr></tfoot>`);
   document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => { const k = th.dataset.k;
@@ -352,6 +356,8 @@ function render(){
   document.querySelector('#tabs [data-t=cumple]').textContent = `✅ Cumplen (${n('cumple')})`;
   document.querySelector('#tabs [data-t=casi]').textContent = `🟡 Casi (${n('casi')})`;
   document.querySelector('#tabs [data-t=todas]').textContent = `Todas (${ROWS.length})`;
+  const bx = document.querySelector('#tabs [data-t=excluidas]'); bx.textContent = `🏦 Excluidas (${EXCL.length})`; bx.hidden = !EXCL.length;
+  $('#exclNota').hidden = tab !== 'excluidas';
 }
 
 /* ---------- Ficha de empresa ---------- */
@@ -365,7 +371,7 @@ function bars(series, isPct, umbral){
   }).join('') + '</div><div class="lbl">' + series.map(s => `<span>${s.fecha.slice(2, 4)}</span>`).join('') + '</div>';
 }
 async function ficha(t){
-  const r = ROWS.find(x => x.ticker === t);
+  const r = ROWS.find(x => x.ticker === t) || EXCL.find(x => x.ticker === t);
   const est = {cumple: 'Cumple', casi: 'Casi cumple', no: 'No cumple'}[r.estado];
   const umb = c => c.op === 'rango' ? `${FMT[c.fmt](c.valor[0])} – ${FMT[c.fmt](c.valor[1])}` : `${c.op === 'min' ? '≥' : '≤'} ${(FMT[c.fmt] || FMT.num)(c.valor)}`;
   const crit = CR.map(c => `<tr><td class="l">${c.nombre}${c.variantes ? ` <span class="muted">(${c.variante})</span>` : ''}</td><td>${celda(c, r)}</td><td class="muted">${umb(c)}</td><td>${{si: '✅', casi: '🟡', no: '❌', nd: 'N/D'}[r.res[c.id]]}</td></tr>`).join('');
@@ -374,7 +380,8 @@ async function ficha(t){
   $('#mbox').innerHTML = `<button class="x" onclick="$('#modal').style.display='none'">×</button>
     <h2 style="margin:0">${escH(r.nombre || r.ticker)} <span class="muted">${r.ticker}</span></h2>
     <div class="muted">${escH(r.sector || '')} · ${escH(r.industria || '')}${r.indices ? ' · ' + r.indices.join(' + ') : r.bolsa ? ' · ' + r.bolsa : ''}
-      · <span class="pill p-${r.estado}">${est} · nota ${r.puntos}</span>${r.precio != null ? ` · ${coma(r.precio, 2)} ${r.moneda_precio || ''}` : ''}</div>
+      · ${r.motivo ? `<span class="pill">🏦 Excluida (${escH(r.motivo)})${r.puntos == null ? '' : ' · nota orientativa ' + r.puntos}</span>` : `<span class="pill p-${r.estado}">${est} · nota ${r.puntos}</span>`}${r.precio != null ? ` · ${coma(r.precio, 2)} ${r.moneda_precio || ''}` : ''}</div>
+    ${r.motivo ? '<div class="muted" style="margin-top:8px">Financiera: deuda, ROIC/ROCE y ventas no se leen igual que en una empresa normal. Datos solo para consulta.</div>' : ''}
     ${(r.avisos || []).length ? '<div style="margin-top:10px">' + r.avisos.map(a => `<div>${ICONO[a.id] || '•'} ${escH(a.texto)}</div>`).join('') + '</div>' : ''}
     <table style="margin-top:12px">${crit}</table>
     ${contexto(r)}
@@ -422,8 +429,9 @@ function pintarKpis(){
   const s = D.resumen, n = e => ROWS.filter(r => r.estado === e).length;
   const k = EID === 'compounders'
     ? [[s.universo, 'Empresas NYSE + Nasdaq'], [s.prefiltro, 'Pasan el filtro amplio'], [ROWS.length, 'Analizadas a fondo'], [n('cumple'), '✅ Cumplen'], [n('casi'), '🟡 Casi cumplen']]
-    : [[ROWS.length, 'Analizadas'], [n('cumple'), '✅ Cumplen'], [n('casi'), '🟡 Casi cumplen'], [s.historial_insuficiente, 'Historial < 10 años'], [s.excluidas, 'Excluidas (financieras)']];
-  $('#kpis').innerHTML = k.map(([v, t]) => `<div class="kpi"><b>${v ?? '–'}</b><span>${t}</span></div>`).join('');
+    : [[ROWS.length, 'Analizadas'], [n('cumple'), '✅ Cumplen'], [n('casi'), '🟡 Casi cumplen'], [s.historial_insuficiente, 'Historial < 10 años'], [s.excluidas, '🏦 Excluidas (financieras)']];
+  $('#kpis').innerHTML = k.map(([v, t]) => `<div class="kpi${t.includes('Excluidas') ? ' kx' : ''}"><b>${v ?? '–'}</b><span>${t}</span></div>`).join('');
+  const kx = document.querySelector('#kpis .kx'); if (kx) { kx.style.cursor = 'pointer'; kx.title = 'Ver las excluidas'; kx.onclick = () => verPestana('excluidas'); }
 }
 function pintarCambios(){
   const c = D.cambios, list = a => a && a.length ? a.join(', ') : '<span class="muted">Ninguna</span>';
@@ -458,7 +466,6 @@ function pintarMetodo(){
   $('#metodo').innerHTML = `<b>Criterios por defecto:</b> ${lin}<br>${extra}<br>
     <b>Nota:</b> % de criterios que cumple. <b>Casi cumple:</b> falla solo uno y por menos de un 10%, o le falta un solo dato para confirmarlo. «Sin dato» (en gris) no es lo mismo que no cumplir: la empresa no se puede comprobar en ese punto.<br>
     Es un filtro para encontrar candidatas, no una recomendación de inversión.`;
-  $('#excl').innerHTML = (D.excluidas || []).map(e => `${e.ticker} (${escH(e.nombre || '')})`).join(' · ') || 'Ninguna';
 }
 
 /* ---------- Estrategias ---------- */
@@ -473,10 +480,14 @@ async function cargarEstrategia(eid){
   ]);
   D = d; H = h; cargarCriterios(); evaluarTodo();
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'cumple'));
-  const secs = [...new Set(D.empresas.map(r => r.sector))].sort();
+  const secs = [...new Set([...D.empresas, ...(D.excluidas || [])].map(r => r.sector).filter(Boolean))].sort();
   $('#fSec').innerHTML = '<option value="">Todos los sectores</option>' + secs.map(x => `<option>${escH(x)}</option>`).join('');
   $('#fIdx').hidden = !D.empresas.some(r => r.indices); $('#fIdx').value = '';
   pintarCabecera(); pintarCambios(); renderHist(); pintarMetodo(); pintarPresets(); aplicarAjustes();
+}
+function verPestana(t){
+  tab = t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); render();
+  $('#tabs').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 function initUI(){
   $('#strats').innerHTML = ESTS.map(e => `<button data-e="${e.id}">${escH(e.nombre)}</button>`).join('');
